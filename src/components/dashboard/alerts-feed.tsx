@@ -7,10 +7,12 @@ import { AlertFilters } from "@/components/alerts/alert-filters";
 import { Card } from "@/components/ui/card";
 import { useIntelligenceStore } from "@/store/intelligence-store";
 import { useUIStore } from "@/store/ui-store";
+import type { AlertItem } from "@/types";
 
-export function AlertsFeed() {
-  const { alerts } = useIntelligenceStore();
+export function AlertsFeed({ items }: { items?: AlertItem[] }) {
+  const { alerts: storeAlerts } = useIntelligenceStore();
   const { selectedAlertFilter } = useUIStore();
+  const alerts = items ?? storeAlerts;
 
   const filtered = useMemo(() => {
     if (selectedAlertFilter === "all") return alerts;

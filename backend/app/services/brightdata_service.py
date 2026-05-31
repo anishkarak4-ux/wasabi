@@ -38,11 +38,12 @@ class BrightDataService:
             return self._search(search_query=final_query, max_results=max_results)
         except Exception as e:
             print(f"Bright Data search failed, using mock results: {e}")
+            website = self._guess_company_website(company)
             return [
                 SearchResultItem(
                     id="mock_1",
                     title=f"{company} Official Website",
-                    url=f"https://www.{company.lower().replace(' ', '')}.com",
+                    url=website,
                     source="mock",
                     snippet=f"Latest updates and information about {company}.",
                     rank=1
@@ -50,7 +51,7 @@ class BrightDataService:
                 SearchResultItem(
                     id="mock_2",
                     title=f"{company} Pricing and Plans",
-                    url=f"https://www.{company.lower().replace(' ', '')}.com/pricing",
+                    url=f"{website.rstrip('/')}/pricing",
                     source="mock",
                     snippet=f"Check out the latest pricing for {company}.",
                     rank=2
@@ -323,3 +324,23 @@ class BrightDataService:
             if value:
                 return str(value)
         return None
+
+    @staticmethod
+    def _guess_company_website(company: str) -> str:
+        normalized = company.strip().lower()
+        known_domains = {
+            "tesla": "https://www.tesla.com",
+            "tesla stocks": "https://www.tesla.com",
+            "openai": "https://openai.com",
+            "google": "https://about.google",
+            "meta": "https://about.meta.com",
+            "apple": "https://www.apple.com",
+            "microsoft": "https://www.microsoft.com",
+            "amazon": "https://www.amazon.com",
+            "netflix": "https://www.netflix.com",
+        }
+        if normalized in known_domains:
+            return known_domains[normalized]
+
+        slug = normalized.replace(" ", "").replace(".", "")
+        return f"https://www.{slug}.com"
