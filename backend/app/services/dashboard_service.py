@@ -45,6 +45,7 @@ class DashboardService:
             stats=stats,
             recent_signals=self._recent_signals(alerts, competitors),
             recent_activity=recent_activity,
+            focus_company=store.get_focus_company(),
         )
 
     @staticmethod

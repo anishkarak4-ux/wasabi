@@ -1,22 +1,31 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 
 import { EmptyState } from "@/components/common/empty-state";
 import { ErrorState } from "@/components/common/error-state";
 import { Card } from "@/components/ui/card";
-import { searchIntelligence, toAlertItems, type BackendSearchResponse } from "@/lib/backend-client";
+import { Button } from "@/components/ui/button";
+import { addCompanyToDashboard, searchIntelligence, toAlertItems, type BackendSearchResponse } from "@/lib/backend-client";
 
 export function LiveSearchResults({ query }: { query: string }) {
+  const router = useRouter();
   const [result, setResult] = useState<BackendSearchResponse | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [addError, setAddError] = useState<string | null>(null);
+  const [addingToDashboard, setAddingToDashboard] = useState(false);
+  const [addedToDashboard, setAddedToDashboard] = useState(false);
 
   useEffect(() => {
     if (!query) {
       setResult(null);
       setError(null);
       setLoading(false);
+      setAddError(null);
+      setAddingToDashboard(false);
+      setAddedToDashboard(false);
       return;
     }
 
@@ -26,6 +35,8 @@ export function LiveSearchResults({ query }: { query: string }) {
     async function runSearch() {
       setLoading(true);
       setError(null);
+      setAddError(null);
+      setAddedToDashboard(false);
 
       try {
         const response = await searchIntelligence(query, query, { signal: controller.signal });
@@ -92,11 +103,39 @@ export function LiveSearchResults({ query }: { query: string }) {
 
   const generatedAlerts = toAlertItems(result.alerts);
 
+  async function handleAddToDashboard() {
+    if (!result) {
+      return;
+    }
+
+    try {
+      setAddingToDashboard(true);
+      setAddError(null);
+      await addCompanyToDashboard(result);
+      setAddedToDashboard(true);
+    } catch (err) {
+      setAddError(err instanceof Error ? err.message : "Could not add company to dashboard.");
+    } finally {
+      setAddingToDashboard(false);
+    }
+  }
+
   return (
     <Card className="p-6">
       <p className="text-xs uppercase tracking-[0.22em] text-slate-400">Live search result</p>
       <h2 className="mt-2 text-2xl font-semibold">{result.company}</h2>
       <p className="mt-4 text-sm leading-7 text-slate-300">{result.summary}</p>
+      <div className="mt-5 flex flex-wrap gap-3">
+        <Button onClick={handleAddToDashboard} disabled={addingToDashboard || addedToDashboard}>
+          {addingToDashboard ? "Adding..." : addedToDashboard ? "Added to dashboard" : "Add to dashboard"}
+        </Button>
+        {addedToDashboard ? (
+          <Button variant="secondary" onClick={() => router.push("/dashboard")}>
+            View dashboard
+          </Button>
+        ) : null}
+      </div>
+      {addError ? <p className="mt-3 text-sm text-rose-300">{addError}</p> : null}
       <div className="mt-5 space-y-3">
         {generatedAlerts.map((alert) => {
           const content = (

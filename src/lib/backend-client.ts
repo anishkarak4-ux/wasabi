@@ -98,6 +98,16 @@ export async function searchIntelligence(query: string, company?: string, init?:
   });
 }
 
+export async function addCompanyToDashboard(search: BackendSearchResponse, init?: RequestInit) {
+  return fetchBackend("/api/dashboard/focus", {
+    ...init,
+    method: "POST",
+    body: JSON.stringify({
+      company: search.company,
+    }),
+  });
+}
+
 export function toAlertItems(alerts: BackendAlert[]): AlertItem[] {
   return alerts.map((alert) => ({
     id: alert.id,

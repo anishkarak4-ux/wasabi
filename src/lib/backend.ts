@@ -11,6 +11,7 @@ import {
 import type {
   AlertItem,
   CompetitorCardItem,
+  DashboardFocusCompany,
   ComparisonRow,
   MetricCardViewModel,
   MonitoringEvent,
@@ -53,6 +54,7 @@ interface BackendDashboardResponse {
   stats: BackendDashboardStats;
   recent_signals: BackendAlert[];
   recent_activity: BackendDashboardActivity[];
+  focus_company?: BackendFocusedCompany | null;
 }
 
 interface BackendCompetitor {
@@ -110,6 +112,22 @@ interface BackendReportListItem {
   summary: string;
   signals_count: number;
   created_at: string;
+}
+
+interface BackendFocusedCompany {
+  id: string;
+  name: string;
+  industry: string;
+  website: string;
+  risk_level: "low" | "medium" | "high" | "critical";
+  signals_count: number;
+  last_checked_at: string | null;
+  summary: string;
+  key_findings: string[];
+  signals: BackendSignal[];
+  source_urls: string[];
+  top_alerts: BackendAlert[];
+  evidence: BackendSearchResult[];
 }
 
 async function fetchBackend<T>(path: string, init?: RequestInit): Promise<T> {
@@ -365,40 +383,80 @@ export function toIntelligencePanel(reports: BackendReportListItem[], dashboard:
   };
 }
 
-export function toTrendChartsData(alerts: BackendAlert[], competitors: BackendCompetitor[]): TrendChartsData {
-  const pricingCount = alerts.filter((alert) => alert.signal_type.includes("pricing")).length;
-  const hiringCount = alerts.filter((alert) => alert.signal_type.includes("hiring")).length;
-  const criticalCount = alerts.filter((alert) => alert.severity === "critical").length;
-  const highCount = alerts.filter((alert) => alert.severity === "high").length;
+export function toFocusedCompany(focusCompany: BackendFocusedCompany | null | undefined): DashboardFocusCompany | null {
+  if (!focusCompany) {
+    return null;
+  }
 
   return {
-    pricing: [
-      { name: "Mon", value: Math.max(1, pricingCount) },
-      { name: "Tue", value: Math.max(1, pricingCount + 1) },
-      { name: "Wed", value: Math.max(1, pricingCount + 2) },
-      { name: "Thu", value: Math.max(1, pricingCount + 1) },
-      { name: "Fri", value: Math.max(1, pricingCount + 3) },
-      { name: "Sat", value: Math.max(1, pricingCount + 2) },
-      { name: "Sun", value: Math.max(1, pricingCount + 4) },
-    ],
-    hiring: competitors.slice(0, 6).map((competitor, index) => ({
-      name: competitor.name.slice(0, 3).toUpperCase(),
-      value: Math.max(1, competitor.signals_count + index),
+    id: focusCompany.id,
+    name: focusCompany.name,
+    industry: focusCompany.industry,
+    website: focusCompany.website,
+    riskLevel: focusCompany.risk_level,
+    signalsCount: focusCompany.signals_count,
+    lastCheckedAt: focusCompany.last_checked_at ? formatTimestamp(focusCompany.last_checked_at) : "Pending",
+    summary: focusCompany.summary,
+    keyFindings: focusCompany.key_findings,
+    signals: focusCompany.signals,
+    sourceUrls: focusCompany.source_urls,
+    topAlerts: toAlertItems(focusCompany.top_alerts),
+    evidence: focusCompany.evidence.map((item) => ({
+      title: item.title,
+      url: item.url,
+      snippet: item.snippet,
+      domain: item.domain,
+      publishedAt: item.published_at,
     })),
-    sentiment: [
-      { name: "Week 1", positive: 54, neutral: 28, negative: 18 },
-      { name: "Week 2", positive: 58, neutral: 25, negative: 17 },
-      { name: "Week 3", positive: 62, neutral: 23, negative: 15 },
-      { name: "Week 4", positive: 65, neutral: 21, negative: 14 },
-    ],
-    frequency: [
-      { name: "00h", value: Math.max(1, alerts.length - 1) },
-      { name: "04h", value: Math.max(1, criticalCount) },
-      { name: "08h", value: Math.max(1, highCount) },
-      { name: "12h", value: Math.max(1, alerts.length) },
-      { name: "16h", value: Math.max(1, alerts.length + 1) },
-      { name: "20h", value: Math.max(1, Math.floor(alerts.length / 2) + 1) },
-    ],
+  };
+}
+
+export function toTrendChartsData(alerts: BackendAlert[], competitors: BackendCompetitor[]): TrendChartsData {
+  const categoryBuckets = [
+    { key: "pricing", label: "Pricing" },
+    { key: "hiring", label: "Hiring" },
+    { key: "funding", label: "Funding" },
+    { key: "sentiment", label: "Sentiment" },
+    { key: "launch", label: "Launch" },
+  ];
+  const severityBuckets = [
+    { key: "critical", label: "Critical", color: "#f43f5e" },
+    { key: "high", label: "High", color: "#fb923c" },
+    { key: "medium", label: "Medium", color: "#14b8a6" },
+    { key: "low", label: "Low", color: "#64748b" },
+  ];
+
+  const categories = categoryBuckets.map((bucket) => ({
+    name: bucket.label,
+    value: alerts.filter((alert) => normalizeAlertCategory(alert.signal_type) === bucket.key).length,
+  }));
+
+  const severities = severityBuckets.map((bucket) => ({
+    name: bucket.label,
+    value: alerts.filter((alert) => alert.severity === bucket.key).length,
+    color: bucket.color,
+  }));
+
+  const totalSignals = categories.reduce((sum, item) => sum + item.value, 0);
+  const dominantCategory = categories.reduce<{ name: string; value: number } | null>(
+    (current, item) => {
+      if (!current || item.value > current.value) {
+        return item;
+      }
+      return current;
+    },
+    null,
+  );
+  const highPrioritySignals = severities
+    .filter((item) => item.name === "Critical" || item.name === "High")
+    .reduce((sum, item) => sum + item.value, 0);
+
+  return {
+    categories,
+    severities,
+    totalSignals,
+    dominantCategory: dominantCategory && dominantCategory.value > 0 ? dominantCategory.name : null,
+    highPrioritySignals,
   };
 }
 

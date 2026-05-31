@@ -15,10 +15,10 @@ export function AlertFilters() {
           key={filter}
           onClick={() => setSelectedAlertFilter(filter)}
           className={cn(
-            "rounded-full border px-3 py-2 text-xs uppercase tracking-[0.18em] transition",
+            "rounded-full border px-3 py-2 text-[11px] uppercase tracking-[0.16em] transition",
             selectedAlertFilter === filter
-              ? "border-cyan/30 bg-cyan/10 text-cyan-100"
-              : "border-white/10 bg-card/5 text-slate-400 hover:text-white",
+              ? "border-teal-500/30 bg-teal-500/10 text-teal-200"
+              : "border-white/10 bg-transparent text-slate-500 hover:border-white/20 hover:text-white",
           )}
         >
           {filter}

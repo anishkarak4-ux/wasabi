@@ -15,7 +15,7 @@ export function Navbar() {
       <Button variant="ghost" size="icon" className="lg:hidden" onClick={() => toggleMobileSidebar(true)}>
         <Menu className="h-5 w-5" />
       </Button>
-      
+
       <div className="flex flex-1 items-center gap-4">
         <button
           onClick={() => toggleCommandPalette(true)}
@@ -23,16 +23,16 @@ export function Navbar() {
         >
           <SearchIcon className="h-4 w-4 text-muted" />
           <span className="text-sm text-muted">Quick search...</span>
-          <kbd className="hidden rounded bg-card px-1.5 py-0.5 text-[10px] font-medium text-muted border border-line sm:block">⌘K</kbd>
+          <kbd className="hidden rounded border border-line bg-card px-1.5 py-0.5 text-[10px] font-medium text-muted sm:block">
+            Ctrl K
+          </kbd>
         </button>
       </div>
 
       <div className="flex items-center gap-3">
         <NotificationsDropdown />
         <Avatar initials="JD" className="h-8 w-8 text-xs" />
-
       </div>
     </div>
   );
 }
-

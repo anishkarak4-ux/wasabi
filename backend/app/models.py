@@ -94,10 +94,39 @@ class DashboardActivity(BaseModel):
     created_at: str
 
 
+class FocusCompanyRequest(BaseModel):
+    company: str = Field(..., min_length=1, max_length=200)
+
+
+class FocusCompanyEvidenceItem(BaseModel):
+    title: str
+    url: str
+    snippet: str | None = None
+    domain: str | None = None
+    published_at: str | None = None
+
+
+class FocusedCompanyResponse(BaseModel):
+    id: str
+    name: str
+    industry: str
+    website: str
+    risk_level: str
+    signals_count: int = 0
+    last_checked_at: str | None = None
+    summary: str
+    key_findings: list[str] = Field(default_factory=list)
+    signals: list[SignalItem] = Field(default_factory=list)
+    source_urls: list[str] = Field(default_factory=list)
+    top_alerts: list[AlertResponse] = Field(default_factory=list)
+    evidence: list[FocusCompanyEvidenceItem] = Field(default_factory=list)
+
+
 class DashboardResponse(BaseModel):
     stats: DashboardStat
     recent_signals: list[AlertResponse] = Field(default_factory=list)
     recent_activity: list[DashboardActivity] = Field(default_factory=list)
+    focus_company: FocusedCompanyResponse | None = None
 
 
 class ReportRequest(BaseModel):

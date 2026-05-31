@@ -1,31 +1,27 @@
 "use client";
 
-import { useState } from "react";
 import { motion } from "framer-motion";
-import { BrainCircuit, ChevronDown } from "lucide-react";
 
 import type { AlertItem } from "@/types";
 import { SeverityBadge } from "@/components/alerts/severity-badge";
 import { Card } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import { cn } from "@/lib/utils";
 
 export function AlertCard({ alert, index = 0 }: { alert: AlertItem; index?: number }) {
   const content = (
-    <Card className="group p-5 transition-shadow hover:shadow-md border-line cursor-pointer">
+    <Card className="group cursor-pointer border-white/8 p-5 transition-shadow hover:shadow-md">
       <div className="flex items-start justify-between gap-4">
         <div className="flex items-start gap-4">
-          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-line bg-panel text-xs font-bold text-foreground">
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-white/8 bg-white/[0.02] text-xs font-bold text-foreground">
             {alert.companyMark}
           </div>
           <div className="min-w-0">
             <div className="flex items-center gap-2">
               <span className="text-sm font-semibold text-foreground">{alert.company}</span>
-              <span className="text-[10px] text-muted/60">•</span>
-              <span className="text-[10px] uppercase font-bold tracking-wider text-muted/60">{alert.timestamp}</span>
+              <span className="text-[10px] text-muted/60">&bull;</span>
+              <span className="text-[10px] font-bold uppercase tracking-wider text-muted/60">{alert.timestamp}</span>
             </div>
-            <p className="mt-1 text-sm font-medium text-foreground leading-snug">{alert.title}</p>
-            <p className="mt-2 text-xs text-muted line-clamp-2 leading-relaxed">{alert.summary}</p>
+            <p className="mt-1 text-sm font-medium leading-snug text-foreground">{alert.title}</p>
+            <p className="mt-2 text-xs leading-relaxed text-muted line-clamp-2">{alert.summary}</p>
           </div>
         </div>
         <SeverityBadge severity={alert.severity} />
@@ -47,56 +43,5 @@ export function AlertCard({ alert, index = 0 }: { alert: AlertItem; index?: numb
         content
       )}
     </motion.div>
-  );
-}
-
-export function IntelligencePanel({
-  title,
-  paragraphs,
-}: {
-  title: string;
-  paragraphs: string[];
-}) {
-  const [expanded, setExpanded] = useState(false);
-
-  return (
-    <Card className="relative overflow-hidden bg-teal-900/30 border-teal-900/40 p-8">
-      <div className="relative">
-        <div className="flex items-start justify-between gap-6">
-          <div className="flex flex-1 items-start gap-5">
-            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-teal-600 text-white shadow-sm">
-              <BrainCircuit className="h-6 w-6" />
-            </div>
-            <div>
-              <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-teal-400/70">Executive Summary</p>
-              <h2 className="mt-2 text-2xl font-bold tracking-tight text-foreground">{title}</h2>
-              
-              <div className="mt-6 space-y-4">
-                <p className="text-muted leading-relaxed max-w-2xl">
-                  {paragraphs[0]}
-                </p>
-                {expanded && paragraphs.slice(1).map((paragraph, idx) => (
-                  <p key={idx} className="text-muted leading-relaxed max-w-2xl">
-                    {paragraph}
-                  </p>
-                ))}
-              </div>
-
-              <div className="mt-6">
-                <Button 
-                  variant="ghost" 
-                  size="sm" 
-                  onClick={() => setExpanded(!expanded)}
-                  className="p-0 h-auto font-semibold text-teal-400 hover:bg-transparent hover:text-teal-300"
-                >
-                  {expanded ? "Read less" : "Read full analysis"} 
-                  <ChevronDown className={cn("ml-1.5 h-4 w-4 transition-transform", expanded && "rotate-180")} />
-                </Button>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-    </Card>
   );
 }

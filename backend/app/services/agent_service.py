@@ -34,10 +34,7 @@ class IntelligenceAgentService:
         extracted_signals = self.brightdata_service.extract_signals(results)
         intelligence = self.groq_service.analyze_signals(company, results, extracted_signals)
 
-        # Persistence: Save to store so dashboard reflects the search
-        store.add_search_result(company, intelligence.alerts, len(intelligence.signals))
-
-        return SearchResponse(
+        response = SearchResponse(
             company=company,
             query=request.query,
             summary=intelligence.summary,
@@ -46,3 +43,8 @@ class IntelligenceAgentService:
             results=results,
             generated_at=datetime.now(timezone.utc).isoformat().replace("+00:00", "Z"),
         )
+
+        # Persistence: Save to store so dashboard reflects the search
+        store.add_search_result(response)
+
+        return response

@@ -1,11 +1,10 @@
 "use client";
 
 import {
-  Area,
-  AreaChart,
   Bar,
   BarChart,
   CartesianGrid,
+  Cell,
   ResponsiveContainer,
   Tooltip,
   XAxis,
@@ -14,70 +13,90 @@ import {
 
 import { Card } from "@/components/ui/card";
 import type { TrendChartsData } from "@/types";
-import { cn } from "@/lib/utils";
 
 export function TrendCharts({ chartSeries }: { chartSeries: TrendChartsData }) {
   return (
     <div className="grid gap-6 xl:grid-cols-2">
-      <ChartCard title="Pricing Trends">
+      <ChartCard
+        eyebrow="Signal Themes"
+        title="Where signals are coming from"
+        note={
+          chartSeries.totalSignals > 0
+            ? `${chartSeries.dominantCategory ?? "No theme"} is the strongest theme in the current briefing.`
+            : "Run a search to populate signal categories."
+        }
+      >
         <ResponsiveContainer width="100%" height={220}>
-          <AreaChart data={chartSeries.pricing}>
-            <CartesianGrid stroke="#1f2937" vertical={false} />
-            <XAxis dataKey="name" stroke="#64748b" tickLine={false} axisLine={false} tick={{ fontSize: 12 }} />
-            <YAxis stroke="#64748b" tickLine={false} axisLine={false} tick={{ fontSize: 12 }} />
-            <Tooltip contentStyle={{ background: "#0a0a0a", border: "1px solid #1f2937", borderRadius: 8, color: "#f8fafc" }} itemStyle={{ color: "#f8fafc" }} />
-            <Area type="monotone" dataKey="value" stroke="#14b8a6" fill="#14b8a6" fillOpacity={0.1} strokeWidth={2} />
-          </AreaChart>
-        </ResponsiveContainer>
-      </ChartCard>
-      <ChartCard title="Hiring Activity">
-        <ResponsiveContainer width="100%" height={220}>
-          <BarChart data={chartSeries.hiring}>
-            <CartesianGrid stroke="#1f2937" vertical={false} />
-            <XAxis dataKey="name" stroke="#64748b" tickLine={false} axisLine={false} tick={{ fontSize: 12 }} />
-            <YAxis stroke="#64748b" tickLine={false} axisLine={false} tick={{ fontSize: 12 }} />
-            <Tooltip cursor={{ fill: "#111827" }} contentStyle={{ background: "#0a0a0a", border: "1px solid #1f2937", borderRadius: 8, color: "#f8fafc" }} itemStyle={{ color: "#f8fafc" }} />
-            <Bar dataKey="value" fill="#14b8a6" radius={[4, 4, 0, 0]} />
+          <BarChart data={chartSeries.categories} layout="vertical" margin={{ top: 4, right: 8, left: 8, bottom: 4 }}>
+            <CartesianGrid stroke="#162233" strokeDasharray="3 3" horizontal={false} />
+            <XAxis type="number" stroke="#64748b" tickLine={false} axisLine={false} allowDecimals={false} />
+            <YAxis
+              type="category"
+              dataKey="name"
+              stroke="#94a3b8"
+              tickLine={false}
+              axisLine={false}
+              width={70}
+              tick={{ fontSize: 12 }}
+            />
+            <Tooltip
+              cursor={{ fill: "rgba(255,255,255,0.03)" }}
+              contentStyle={{ background: "#090c10", border: "1px solid #1f2937", borderRadius: 14, color: "#f8fafc" }}
+            />
+            <Bar dataKey="value" radius={[0, 10, 10, 0]} fill="#14b8a6" maxBarSize={24} />
           </BarChart>
         </ResponsiveContainer>
       </ChartCard>
-      <ChartCard title="Market Sentiment">
+
+      <ChartCard
+        eyebrow="Priority Mix"
+        title="How urgent the current signal set is"
+        note={
+          chartSeries.highPrioritySignals > 0
+            ? `${chartSeries.highPrioritySignals} high-priority signals need attention right now.`
+            : "No high-priority signals are active right now."
+        }
+      >
         <ResponsiveContainer width="100%" height={220}>
-          <AreaChart data={chartSeries.sentiment}>
-            <CartesianGrid stroke="#1f2937" vertical={false} />
-            <XAxis dataKey="name" stroke="#64748b" tickLine={false} axisLine={false} tick={{ fontSize: 12 }} />
-            <YAxis stroke="#64748b" tickLine={false} axisLine={false} tick={{ fontSize: 12 }} />
-            <Tooltip contentStyle={{ background: "#0a0a0a", border: "1px solid #1f2937", borderRadius: 8, color: "#f8fafc" }} itemStyle={{ color: "#f8fafc" }} />
-            <Area type="monotone" dataKey="positive" stackId="1" stroke="#14b8a6" fill="#14b8a6" fillOpacity={0.2} />
-            <Area type="monotone" dataKey="neutral" stackId="1" stroke="#64748b" fill="#64748b" fillOpacity={0.1} />
-            <Area type="monotone" dataKey="negative" stackId="1" stroke="#f43f5e" fill="#f43f5e" fillOpacity={0.1} />
-          </AreaChart>
-        </ResponsiveContainer>
-      </ChartCard>
-      <ChartCard title="Alert Volume">
-        <ResponsiveContainer width="100%" height={220}>
-          <AreaChart data={chartSeries.frequency}>
-            <CartesianGrid stroke="#1f2937" vertical={false} />
-            <XAxis dataKey="name" stroke="#64748b" tickLine={false} axisLine={false} tick={{ fontSize: 12 }} />
-            <YAxis stroke="#64748b" tickLine={false} axisLine={false} tick={{ fontSize: 12 }} />
-            <Tooltip contentStyle={{ background: "#0a0a0a", border: "1px solid #1f2937", borderRadius: 8, color: "#f8fafc" }} itemStyle={{ color: "#f8fafc" }} />
-            <Area type="monotone" dataKey="value" stroke="#14b8a6" fill="#14b8a6" fillOpacity={0.1} strokeWidth={2} />
-          </AreaChart>
+          <BarChart data={chartSeries.severities} margin={{ top: 4, right: 8, left: 0, bottom: 4 }}>
+            <CartesianGrid stroke="#162233" strokeDasharray="3 3" vertical={false} />
+            <XAxis dataKey="name" stroke="#94a3b8" tickLine={false} axisLine={false} tick={{ fontSize: 12 }} />
+            <YAxis stroke="#64748b" tickLine={false} axisLine={false} allowDecimals={false} />
+            <Tooltip
+              cursor={{ fill: "rgba(255,255,255,0.03)" }}
+              contentStyle={{ background: "#090c10", border: "1px solid #1f2937", borderRadius: 14, color: "#f8fafc" }}
+            />
+            <Bar dataKey="value" radius={[10, 10, 0, 0]} maxBarSize={48}>
+              {chartSeries.severities.map((entry) => (
+                <Cell key={entry.name} fill={entry.color} />
+              ))}
+            </Bar>
+          </BarChart>
         </ResponsiveContainer>
       </ChartCard>
     </div>
   );
 }
 
-function ChartCard({ title, children }: { title: string; children: React.ReactNode }) {
+function ChartCard({
+  eyebrow,
+  title,
+  note,
+  children,
+}: {
+  eyebrow: string;
+  title: string;
+  note: string;
+  children: React.ReactNode;
+}) {
   return (
-    <Card className="p-6">
-      <div className="mb-6 flex items-center justify-between">
-        <h3 className="text-sm font-semibold text-foreground">{title}</h3>
-        <span className="text-[10px] font-medium uppercase tracking-wider text-muted/60">Last 30 Days</span>
+    <Card className="border-white/8 p-6">
+      <div className="space-y-2">
+        <p className="text-[11px] font-bold uppercase tracking-[0.22em] text-slate-500">{eyebrow}</p>
+        <h3 className="text-xl font-semibold text-white">{title}</h3>
+        <p className="max-w-xl text-sm leading-6 text-slate-400">{note}</p>
       </div>
-      {children}
+      <div className="mt-6">{children}</div>
     </Card>
   );
 }
-

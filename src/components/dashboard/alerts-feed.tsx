@@ -18,18 +18,26 @@ export function AlertsFeed() {
   }, [alerts, selectedAlertFilter]);
 
   return (
-    <Card className="p-6">
-      <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
-        <div>
-          <p className="text-xs uppercase tracking-[0.22em] text-slate-400">Alerts feed</p>
-          <h3 className="mt-2 text-xl font-semibold">Live intelligence alerts</h3>
+    <Card className="border-white/8 p-6">
+      <div className="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
+        <div className="space-y-2">
+          <p className="text-[11px] font-bold uppercase tracking-[0.22em] text-slate-500">Alerts</p>
+          <h3 className="text-2xl font-semibold text-white">Signals that actually need attention</h3>
+          <p className="max-w-xl text-sm leading-6 text-slate-400">
+            Filter by signal type to focus only on the alerts that matter for the current company.
+          </p>
         </div>
         <AlertFilters />
       </div>
+
       <div className="mt-6 space-y-3">
-        {filtered.map((alert, index) => (
-          <AlertCard key={alert.id} alert={alert} index={index} />
-        ))}
+        {filtered.length > 0 ? (
+          filtered.map((alert, index) => <AlertCard key={alert.id} alert={alert} index={index} />)
+        ) : (
+          <div className="rounded-2xl border border-dashed border-white/10 bg-white/[0.02] p-5">
+            <p className="text-sm leading-6 text-slate-400">No alerts match the current filter.</p>
+          </div>
+        )}
       </div>
     </Card>
   );

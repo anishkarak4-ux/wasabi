@@ -41,7 +41,7 @@ APP_NAME=Wasabi Backend
 FRONTEND_ORIGIN=http://localhost:3000
 REQUEST_TIMEOUT_SECONDS=12
 MAX_RETRIES=1
-GROQ_MODEL=llama3-70b-8192
+GROQ_MODEL=llama-3.3-70b-versatile
 ```
 
 ## Setup
@@ -85,7 +85,7 @@ http://127.0.0.1:8000/docs
 1. The client submits a company search request.
 2. `BrightDataService` calls the configured SERP endpoint.
 3. Results are normalized into typed search result objects.
-4. `GroqService` analyzes the evidence with `llama3-70b-8192`.
+4. `GroqService` analyzes the evidence with `llama-3.3-70b-versatile`.
 5. The API returns a structured summary, signals, alerts, and raw sources.
 
 Example response shape:

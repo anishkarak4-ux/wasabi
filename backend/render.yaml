@@ -20,4 +20,4 @@ services:
       - key: MAX_RETRIES
         value: 1
       - key: GROQ_MODEL
-        value: llama3-70b-8192
+        value: llama-3.3-70b-versatile

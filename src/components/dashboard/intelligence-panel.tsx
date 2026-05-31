@@ -1,8 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { motion } from "framer-motion";
-import { BrainCircuit, ChevronDown } from "lucide-react";
+import { ChevronDown } from "lucide-react";
 
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -18,49 +17,42 @@ export function IntelligencePanel({
   const [expanded, setExpanded] = useState(false);
 
   return (
-    <Card className="relative overflow-hidden bg-teal-900/20 border-teal-900/40 p-8 shadow-sm">
-      <div className="relative">
-        <div className="flex items-start gap-6">
-          <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-teal-600 text-white shadow-sm">
-            <BrainCircuit className="h-6 w-6" />
+    <Card className="border-white/8 p-6">
+      <div className="space-y-4">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+          <div>
+            <p className="text-[11px] font-bold uppercase tracking-[0.22em] text-slate-500">Executive Insight</p>
+            <h2 className="mt-2 text-2xl font-semibold text-white">{title}</h2>
           </div>
-          <div className="flex-1">
-            <p className="text-[10px] font-bold uppercase tracking-[0.15em] text-teal-400/80">Executive Insight</p>
-            <h2 className="mt-2 text-2xl font-bold tracking-tight text-foreground">{title}</h2>
-            
-            <div className="mt-6 space-y-4">
-              <p className="text-muted leading-relaxed max-w-3xl">
-                {paragraphs[0]}
-              </p>
-              <motion.div
-                initial={false}
-                animate={{ height: expanded ? "auto" : 0, opacity: expanded ? 1 : 0 }}
-                className="overflow-hidden space-y-4"
-              >
-                {paragraphs.slice(1).map((paragraph, idx) => (
-                  <p key={idx} className="text-muted leading-relaxed max-w-3xl">
-                    {paragraph}
-                  </p>
-                ))}
-              </motion.div>
-            </div>
-
-            <div className="mt-6 flex items-center justify-between">
-              <Button 
-                variant="ghost" 
-                size="sm" 
-                onClick={() => setExpanded(!expanded)}
-                className="p-0 h-auto font-semibold text-teal-400 hover:bg-transparent hover:text-teal-300"
-              >
-                {expanded ? "Collapse analysis" : "View full analysis"} 
-                <ChevronDown className={cn("ml-1.5 h-4 w-4 transition-transform", expanded && "rotate-180")} />
-              </Button>
-              <span className="text-[10px] font-medium text-muted/60">Generated 2h ago</span>
-            </div>
-          </div>
+          <span className="rounded-full border border-white/10 px-3 py-1 text-[11px] uppercase tracking-[0.16em] text-slate-500">
+            Summary
+          </span>
         </div>
+
+        <p className="max-w-3xl text-base leading-8 text-slate-300">{paragraphs[0]}</p>
+
+        {expanded ? (
+          <div className="space-y-3 border-t border-white/8 pt-4">
+            {paragraphs.slice(1).map((paragraph, idx) => (
+              <p key={idx} className="max-w-3xl text-sm leading-7 text-slate-400">
+                {paragraph}
+              </p>
+            ))}
+          </div>
+        ) : null}
+
+        {paragraphs.length > 1 ? (
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => setExpanded(!expanded)}
+            className="h-auto p-0 text-sm font-medium text-slate-300 hover:bg-transparent hover:text-white"
+          >
+            {expanded ? "Hide detail" : "Show detail"}
+            <ChevronDown className={cn("ml-1.5 h-4 w-4 transition-transform", expanded && "rotate-180")} />
+          </Button>
+        ) : null}
       </div>
     </Card>
   );
 }
-

@@ -73,6 +73,34 @@ export interface CompetitorCardItem {
   insight: string;
 }
 
+export interface DashboardFocusCompany {
+  id: string;
+  name: string;
+  industry: string;
+  website: string;
+  riskLevel: Severity;
+  signalsCount: number;
+  lastCheckedAt: string;
+  summary: string;
+  keyFindings: string[];
+  signals: Array<{
+    type: string;
+    severity: Severity;
+    message: string;
+    confidence?: number | null;
+    evidence: string[];
+  }>;
+  sourceUrls: string[];
+  topAlerts: AlertItem[];
+  evidence: Array<{
+    title: string;
+    url: string;
+    snippet?: string | null;
+    domain?: string | null;
+    publishedAt?: string | null;
+  }>;
+}
+
 export interface ComparisonRow {
   company: string;
   pricing: string;
@@ -107,8 +135,9 @@ export interface SignalHighlight {
 }
 
 export interface TrendChartsData {
-  pricing: Array<{ name: string; value: number }>;
-  hiring: Array<{ name: string; value: number }>;
-  sentiment: Array<{ name: string; positive: number; neutral: number; negative: number }>;
-  frequency: Array<{ name: string; value: number }>;
+  categories: Array<{ name: string; value: number }>;
+  severities: Array<{ name: string; value: number; color: string }>;
+  totalSignals: number;
+  dominantCategory: string | null;
+  highPrioritySignals: number;
 }

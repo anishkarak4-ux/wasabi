@@ -151,11 +151,13 @@ class GroqService:
         if not self.client:
             raise ConfigurationError("GROQ_API_KEY is not configured.")
 
+        request_model = self.settings.groq_model
+
         try:
             completion = self.client.chat.completions.create(
-                model=self.settings.groq_model,
+                model=request_model,
                 temperature=0.2,
-                max_tokens=800,
+                max_completion_tokens=800,
                 messages=[
                     {
                         "role": "system",
@@ -178,14 +180,24 @@ class GroqService:
             status_code = getattr(exc, "status_code", None)
             if status_code == 429:
                 raise RateLimitAppError("Groq rate limit reached.", details={"provider": "groq"}) from exc
+
+            error_body = self._extract_api_error_body(exc)
+            details = {
+                "provider": "groq",
+                "status_code": status_code,
+                "model": request_model,
+            }
+            if error_body is not None:
+                details["upstream_error"] = error_body
+
             raise ExternalAPIError(
                 "Groq returned an error response.",
-                details={"provider": "groq", "status_code": status_code},
+                details=details,
             ) from exc
         except Exception as exc:
             raise ExternalAPIError(
                 "Unexpected Groq error.",
-                details={"provider": "groq", "reason": str(exc)},
+                details={"provider": "groq", "reason": str(exc), "model": request_model},
             ) from exc
 
         content = completion.choices[0].message.content if completion.choices else None
@@ -244,3 +256,19 @@ class GroqService:
         if isinstance(value, str) and value.strip():
             return [value.strip()]
         return []
+
+    @staticmethod
+    def _extract_api_error_body(exc: APIStatusError) -> Any:
+        body = getattr(exc, "body", None)
+        if body:
+            return body
+
+        response = getattr(exc, "response", None)
+        if response is None:
+            return None
+
+        try:
+            return response.json()
+        except Exception:
+            text = getattr(response, "text", None)
+            return text[:500] if isinstance(text, str) else None
