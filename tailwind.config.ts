@@ -1,4 +1,5 @@
 import type { Config } from "tailwindcss";
+import colors from "tailwindcss/colors";
 
 const config: Config = {
   darkMode: ["class"],
@@ -16,17 +17,22 @@ const config: Config = {
           foreground: "var(--accent-foreground)",
         },
         panel: "var(--panel)",
-        teal: {
-          50: "#f0fdfa",
-          100: "#ccfbf1",
-          500: "#14b8a6",
-          600: "#0d9488",
-          700: "#0f766e",
+        teal: colors.teal,
+        cyan: {
+          ...colors.cyan,
+          DEFAULT: colors.cyan[400],
+        },
+        violet: {
+          ...colors.violet,
+          DEFAULT: colors.violet[500],
         },
         charcoal: {
           800: "#1f2937",
           900: "#111827",
         },
+      },
+      animation: {
+        "pulse-soft": "pulse 2.4s cubic-bezier(0.4, 0, 0.6, 1) infinite",
       },
       borderRadius: {
         lg: "0.5rem",

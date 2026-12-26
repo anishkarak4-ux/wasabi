@@ -1,11 +1,8 @@
-import { MonitoringStatus } from "@/components/monitoring/monitoring-status";
-import { SignalCard } from "@/components/monitoring/signal-card";
-import { WorkflowFeed } from "@/components/monitoring/workflow-feed";
+import { MonitoringWorkspace } from "@/components/monitoring/monitoring-workspace";
 import {
   getAlerts,
   getMonitoringTasks,
   getSettledValue,
-  toMonitoringStatus,
   toSignalHighlight,
 } from "@/lib/backend";
 
@@ -18,12 +15,10 @@ export default async function MonitoringPage() {
   const alerts = getSettledValue(alertsResult, []);
 
   return (
-    <div className="grid gap-6 xl:grid-cols-[1.1fr_0.9fr]">
-      <WorkflowFeed />
-      <div className="space-y-6">
-        <MonitoringStatus statuses={toMonitoringStatus(monitoringTasks, alerts)} />
-        <SignalCard signal={toSignalHighlight(null, alerts)} />
-      </div>
-    </div>
+    <MonitoringWorkspace
+      initialTasks={monitoringTasks}
+      initialAlerts={alerts}
+      initialSignal={toSignalHighlight(null, alerts)}
+    />
   );
 }

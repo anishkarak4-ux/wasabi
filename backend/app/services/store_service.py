@@ -1,3 +1,4 @@
+import re
 from datetime import datetime, timezone
 from app.models import (
     AlertResponse,
@@ -7,34 +8,66 @@ from app.models import (
     FocusCompanyEvidenceItem,
     FocusedCompanyResponse,
     MonitoringTaskResponse,
+    ReportResponse,
     SearchResponse,
 )
 
 
 class MemoryStore:
     def __init__(self) -> None:
+        self.reset()
+
+    def reset(self) -> None:
         self.competitors: dict[str, CompetitorResponse] = {}
         self.search_payloads: dict[str, SearchResponse] = {}
         self.alerts: list[AlertResponse] = []
         self.activities: list[DashboardActivity] = []
         self.monitoring_tasks: list[MonitoringTaskResponse] = []
+        self.reports: list[ReportResponse] = []
         self.signals_detected = 0
         self.reports_generated = 0
         self.focused_company: str | None = None
+        self._alert_seq = 0
+        self._activity_seq = 0
+        self._report_seq = 0
 
     def add_search_result(self, response: SearchResponse) -> None:
-        company = response.company
-        now = response.generated_at or datetime.now(timezone.utc).isoformat().replace("+00:00", "Z")
+        company = response.company.strip() or response.query.strip()
+        key = self._normalize_company_key(company)
+        now = response.generated_at or self._utc_now_iso()
         signals_count = len(response.signals)
         website = self._extract_website(response)
         risk_level = self._derive_risk_level(response.alerts)
 
-        self.search_payloads[company] = response.copy(deep=True)
+        # Normalize alert IDs and timestamps before persisting to both alerts and search_payloads
+        slug = re.sub(r"[^a-z0-9]+", "_", company.lower()).strip("_") or "company"
+        ts = int(datetime.now(timezone.utc).timestamp())
+        normalized_alerts: list[AlertResponse] = []
+        for alert in response.alerts:
+            self._alert_seq += 1
+            normalized = alert.model_copy(
+                update={
+                    "id": f"alert_{slug}_{ts}_{self._alert_seq}",
+                    "company": alert.company or company,
+                    "timestamp": alert.timestamp or now,
+                }
+            )
+            normalized_alerts.append(normalized)
+
+        stored_response = response.model_copy(
+            deep=True,
+            update={
+                "company": company,
+                "alerts": normalized_alerts,
+                "generated_at": now,
+            },
+        )
+        self.search_payloads[key] = stored_response
 
         # Add or update competitor with the latest known company data
-        if company not in self.competitors:
+        if key not in self.competitors:
             comp_id = f"comp_{len(self.competitors) + 1}"
-            self.competitors[company] = CompetitorResponse(
+            self.competitors[key] = CompetitorResponse(
                 id=comp_id,
                 name=company,
                 industry="Market Intelligence",
@@ -44,47 +77,81 @@ class MemoryStore:
                 last_checked_at=now,
             )
         else:
-            competitor = self.competitors[company]
+            competitor = self.competitors[key]
+            competitor.name = company
             competitor.website = website
             competitor.risk_level = risk_level
             competitor.signals_count = signals_count
             competitor.last_checked_at = now
 
-        # Add alerts with unique IDs and source URLs if missing
-        for i, alert in enumerate(response.alerts):
-            if not alert.id or alert.id.startswith("alert_"):
-                alert.id = f"alert_{company.lower().replace(' ', '_')}_{int(datetime.now().timestamp())}_{i}"
-            if not alert.timestamp:
-                alert.timestamp = now
+        for alert in reversed(normalized_alerts):
             self.alerts.insert(0, alert)
 
         self.signals_detected += signals_count
-
-        # Add activity
-        activity_id = f"act_{len(self.activities) + 1}"
-        self.activities.insert(
-            0,
-            DashboardActivity(
-                id=activity_id,
-                message=f"Deep intelligence scan completed for {company}. Found {signals_count} signals.",
-                created_at=now,
-            ),
+        self.add_activity(
+            f"Deep intelligence scan completed for {company}. Found {signals_count} signals.",
+            created_at=now,
         )
 
+    def add_activity(self, message: str, created_at: str | None = None) -> DashboardActivity:
+        self._activity_seq += 1
+        activity = DashboardActivity(
+            id=f"act_{self._activity_seq}",
+            message=message,
+            created_at=created_at or self._utc_now_iso(),
+        )
+        self.activities.insert(0, activity)
+        return activity
+
+    def next_report_id(self) -> str:
+        self._report_seq += 1
+        return f"report_{self._report_seq}_{int(datetime.now(timezone.utc).timestamp())}"
+
+    def add_report(self, report: ReportResponse) -> None:
+        self.reports.insert(0, report)
+        self.reports_generated = len(self.reports)
+        target = f" for {report.company}" if report.company else ""
+        self.add_activity(
+            f"Intelligence report '{report.title}' generated{target}.",
+            created_at=report.created_at,
+        )
+
+    def get_report(self, report_id: str) -> ReportResponse | None:
+        for report in self.reports:
+            if report.id == report_id:
+                return report
+        return None
+
+    def mark_alert_read(self, alert_id: str) -> bool:
+        updated = False
+        for alert in self.alerts:
+            if alert.id == alert_id:
+                alert.read = True
+                updated = True
+
+        for payload in self.search_payloads.values():
+            for alert in payload.alerts:
+                if alert.id == alert_id:
+                    alert.read = True
+                    updated = True
+
+        return updated
+
     def set_focus_company(self, company: str) -> FocusedCompanyResponse | None:
-        if company not in self.search_payloads and company not in self.competitors:
+        key = self._normalize_company_key(company)
+        if key not in self.search_payloads and key not in self.competitors:
             return None
 
-        self.focused_company = company
+        self.focused_company = key
         return self.get_focus_company()
 
     def get_focus_company(self) -> FocusedCompanyResponse | None:
         if not self.focused_company:
             return None
 
-        company = self.focused_company
-        competitor = self.competitors.get(company)
-        search_payload = self.search_payloads.get(company)
+        key = self._normalize_company_key(self.focused_company)
+        competitor = self.competitors.get(key)
+        search_payload = self.search_payloads.get(key)
         if competitor is None or search_payload is None:
             return None
 
@@ -114,12 +181,25 @@ class MemoryStore:
         )
 
     def get_stats(self) -> DashboardStat:
+        monitored_keys = set(self.competitors.keys()) | {
+            self._normalize_company_key(task.company)
+            for task in self.monitoring_tasks
+            if task.status == "active"
+        }
         return DashboardStat(
-            monitored_companies=len(self.competitors),
+            monitored_companies=len(monitored_keys),
             active_alerts=len([a for a in self.alerts if not a.read]),
             signals_detected=self.signals_detected,
-            reports_generated=self.reports_generated,
+            reports_generated=len(self.reports),
         )
+
+    @staticmethod
+    def _normalize_company_key(company: str) -> str:
+        return " ".join(company.strip().lower().split())
+
+    @staticmethod
+    def _utc_now_iso() -> str:
+        return datetime.now(timezone.utc).isoformat().replace("+00:00", "Z")
 
     @staticmethod
     def _extract_website(response: SearchResponse) -> str:

@@ -15,11 +15,18 @@ export function CommandPalette({ suggestions }: { suggestions: SearchSuggestion[
   const { commandPaletteOpen, toggleCommandPalette, setSelectedCompany } = useUIStore();
   const [query, setQuery] = useState("");
 
+  const navigateToSearch = (value: string) => {
+    const trimmed = value.trim();
+    if (!trimmed) return;
+    setSelectedCompany(trimmed);
+    setQuery("");
+    toggleCommandPalette(false);
+    router.push(`/search?q=${encodeURIComponent(trimmed)}`);
+  };
+
   const onSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!query.trim()) return;
-    router.push(`/search?q=${encodeURIComponent(query.trim())}`);
-    toggleCommandPalette(false);
+    navigateToSearch(query);
   };
 
   useEffect(() => {
@@ -42,7 +49,7 @@ export function CommandPalette({ suggestions }: { suggestions: SearchSuggestion[
     <Dialog open={commandPaletteOpen} onOpenChange={toggleCommandPalette}>
       <DialogContent className="overflow-hidden p-0 max-w-2xl">
         <div className="border-b border-line p-8">
-          <DialogTitle className="text-[10px] font-bold uppercase tracking-[0.2em] text-teal-600">
+          <DialogTitle className="text-[10px] font-bold uppercase tracking-[0.2em] text-teal-400">
             Quick Access
           </DialogTitle>
           <DialogDescription className="sr-only">
@@ -53,7 +60,7 @@ export function CommandPalette({ suggestions }: { suggestions: SearchSuggestion[
             <Input
               value={query}
               onChange={(event) => setQuery(event.target.value)}
-              placeholder="Type to search portfolio..."
+              placeholder="Type a company name and press Enter..."
               autoFocus
               className="h-12 border-0 bg-transparent px-0 text-lg font-medium text-foreground placeholder:text-muted/60 shadow-none focus-visible:ring-0"
             />
@@ -62,22 +69,20 @@ export function CommandPalette({ suggestions }: { suggestions: SearchSuggestion[
             </div>
           </form>
         </div>
-        
-        <div className="max-h-[480px] space-y-1 overflow-y-auto p-4 pt-0">
+
+        <div className="max-h-[480px] space-y-1 overflow-y-auto p-4 pt-2">
           <div className="px-4 py-2">
             <p className="text-[10px] font-bold uppercase tracking-widest text-muted/60">Suggestions</p>
           </div>
           {filtered.map((item) => (
             <button
               key={item.name}
-              onClick={() => {
-                setSelectedCompany(item.name);
-                toggleCommandPalette(false);
-              }}
-              className="group flex w-full items-center justify-between rounded-xl px-4 py-3.5 text-left transition-colors hover:bg-teal-900/30/50"
+              type="button"
+              onClick={() => navigateToSearch(item.name)}
+              className="group flex w-full items-center justify-between rounded-xl px-4 py-3.5 text-left transition-colors hover:bg-teal-900/40"
             >
               <div className="flex items-center gap-4">
-                <div className="flex h-10 w-10 items-center justify-center rounded-lg border border-line bg-card text-xs font-bold text-foreground group-hover:border-teal-200 group-hover:text-teal-600">
+                <div className="flex h-10 w-10 items-center justify-center rounded-lg border border-line bg-card text-xs font-bold text-foreground group-hover:border-teal-500/40 group-hover:text-teal-400">
                   {item.name.charAt(0)}
                 </div>
                 <div>
@@ -85,23 +90,27 @@ export function CommandPalette({ suggestions }: { suggestions: SearchSuggestion[
                   <p className="text-xs text-muted">{item.category}</p>
                 </div>
               </div>
-              <ArrowRight className="h-4 w-4 text-gray-300 opacity-0 transition-all group-hover:translate-x-1 group-hover:opacity-100 group-hover:text-teal-600" />
+              <ArrowRight className="h-4 w-4 text-slate-400 opacity-0 transition-all group-hover:translate-x-1 group-hover:opacity-100 group-hover:text-teal-400" />
             </button>
           ))}
 
           {filtered.length === 0 && (
-            <div className="py-12 text-center">
-              <p className="text-sm text-muted/60">No results found for "{query}"</p>
+            <div className="py-10 text-center">
+              <p className="text-sm text-muted/70">
+                {query.trim()
+                  ? `Press Enter to search "${query.trim()}"`
+                  : "No tracked companies yet. Type any company above and press Enter."}
+              </p>
             </div>
           )}
 
-          <div className="mt-4 border-t border-gray-50 p-4">
-            <Link 
-              href="/search" 
+          <div className="mt-4 border-t border-white/10 p-4">
+            <Link
+              href="/search"
               onClick={() => toggleCommandPalette(false)}
-              className="flex items-center justify-center gap-2 rounded-xl bg-panel px-4 py-3 text-sm font-semibold text-muted transition-colors hover:bg-panel hover:text-foreground"
+              className="flex items-center justify-center gap-2 rounded-xl bg-panel px-4 py-3 text-sm font-semibold text-muted transition-colors hover:text-foreground"
             >
-              Open advanced filters
+              Open search workspace
               <ArrowRight className="h-4 w-4" />
             </Link>
           </div>
@@ -110,4 +119,3 @@ export function CommandPalette({ suggestions }: { suggestions: SearchSuggestion[
     </Dialog>
   );
 }
-

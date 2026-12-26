@@ -63,5 +63,10 @@ body {
   .cta-shadow {
     box-shadow: 0 10px 15px -3px rgba(13, 148, 136, 0.2), 0 4px 6px -4px rgba(13, 148, 136, 0.1);
   }
+
+  .glass-panel {
+    @apply border border-white/10 backdrop-blur-sm;
+    background-color: rgba(10, 10, 10, 0.8);
+  }
 }
 

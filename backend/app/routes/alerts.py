@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Query
+from fastapi import APIRouter, HTTPException, Query
 
 from app.models import AlertReadResponse, AlertResponse
 from app.services.alert_service import AlertService
@@ -14,4 +14,7 @@ def get_alerts(refresh: bool = Query(default=False)) -> list[AlertResponse]:
 
 @router.patch("/alerts/{alert_id}/read", response_model=AlertReadResponse)
 def mark_alert_as_read(alert_id: str) -> AlertReadResponse:
-    return alert_service.mark_as_read(alert_id)
+    result = alert_service.mark_as_read(alert_id)
+    if not result.read:
+        raise HTTPException(status_code=404, detail=result.message)
+    return result

@@ -9,14 +9,15 @@ class MonitoringService:
     def create_task(self, request: MonitoringTaskRequest) -> MonitoringTaskResponse:
         task = MonitoringTaskResponse(
             id=f"monitor_{len(store.monitoring_tasks) + 1}",
-            company=request.company,
-            target=request.target,
-            target_url=request.target_url,
-            frequency=request.frequency,
+            company=request.company.strip(),
+            target=request.target.strip(),
+            target_url=request.target_url.strip(),
+            frequency=request.frequency.strip(),
             status="active",
             last_run_at=None,
         )
-        store.monitoring_tasks.append(task)
+        store.monitoring_tasks.insert(0, task)
+        store.add_activity(f"Started {task.frequency} monitoring for {task.company} ({task.target}).")
         return task
 
     def active_companies(self) -> list[str]:

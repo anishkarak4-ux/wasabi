@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
-import { Dialog, DialogContent } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { navItems } from "@/components/layout/nav-config";
 import { useUIStore } from "@/store/ui-store";
 import { cn } from "@/lib/utils";
@@ -15,7 +15,13 @@ export function MobileSidebar() {
   return (
     <Dialog open={mobileSidebarOpen} onOpenChange={toggleMobileSidebar}>
       <DialogContent className="w-[94vw] p-4 lg:hidden">
-        <div className="space-y-2 pt-6">
+        <DialogTitle className="px-4 pt-2 text-xs font-bold uppercase tracking-[0.2em] text-slate-400">
+          Navigation
+        </DialogTitle>
+        <DialogDescription className="sr-only">
+          Navigate between Wasabi intelligence workspace pages.
+        </DialogDescription>
+        <div className="space-y-2 pt-3">
           {navItems.map((item) => {
             const active = pathname === item.href;
             return (
@@ -25,7 +31,7 @@ export function MobileSidebar() {
                 onClick={() => toggleMobileSidebar(false)}
                 className={cn(
                   "flex items-center gap-3 rounded-2xl px-4 py-3 text-sm transition",
-                  active ? "bg-card/10 text-white" : "text-slate-300 hover:bg-card/5",
+                  active ? "bg-teal-900/40 text-teal-400" : "text-slate-300 hover:bg-card/5",
                 )}
               >
                 <item.icon className="h-4 w-4" />

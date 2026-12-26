@@ -36,6 +36,7 @@ export interface AlertItem {
   summary: string;
   source: string;
   category: "pricing" | "hiring" | "sentiment" | "funding" | "launch";
+  read?: boolean;
 }
 
 export interface MonitoringEvent {
@@ -122,6 +123,22 @@ export interface ReportItem {
   updatedAt: string;
   excerpt: string;
   status: "Draft" | "Ready" | "Exported";
+}
+
+export interface ReportDetailItem {
+  id: string;
+  title: string;
+  company?: string | null;
+  summary: string;
+  signals: Array<{
+    type: string;
+    severity: Severity;
+    message: string;
+    confidence?: number | null;
+    evidence: string[];
+  }>;
+  recommendations: string[];
+  createdAt: string;
 }
 
 export interface SearchSuggestion {

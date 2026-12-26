@@ -30,7 +30,7 @@ class GroqService:
     def generate_summary(self, company: str, results: list[SearchResultItem]) -> str:
         prompt = {
             "company": company,
-            "results": [result.dict() for result in results],
+            "results": [result.model_dump() for result in results],
             "task": "Create a concise competitive intelligence summary in one or two sentences.",
         }
         content = self._chat(prompt=prompt)
@@ -44,8 +44,8 @@ class GroqService:
     ) -> IntelligencePayload:
         prompt = {
             "company": company,
-            "results": [result.dict() for result in results],
-            "extracted_signals": [signal.dict() for signal in (extracted_signals or [])],
+            "results": [result.model_dump() for result in results],
+            "extracted_signals": [signal.model_dump() for signal in (extracted_signals or [])],
             "task": (
                 "Return JSON with keys summary, signals, alerts. "
                 "Each signal must include type, severity, message, confidence, evidence. "
@@ -123,8 +123,8 @@ class GroqService:
         prompt = {
             "title": title,
             "company": company,
-            "results": [result.dict() for result in results],
-            "signals": [signal.dict() for signal in signals],
+            "results": [result.model_dump() for result in results],
+            "signals": [signal.model_dump() for signal in signals],
             "task": (
                 "Return JSON with keys summary and recommendations. "
                 "Recommendations must be a short list of actionable items."

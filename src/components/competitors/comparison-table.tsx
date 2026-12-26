@@ -20,15 +20,23 @@ export function ComparisonTable({ rows }: { rows: ComparisonRow[] }) {
             </tr>
           </thead>
           <tbody>
-            {rows.map((row) => (
-              <tr key={row.company} className="border-t border-white/6 text-slate-200">
-                <td className="px-6 py-4">{row.company}</td>
-                <td className="px-6 py-4">{row.pricing}</td>
-                <td className="px-6 py-4">{row.hiring}</td>
-                <td className="px-6 py-4">{row.risk}</td>
-                <td className="px-6 py-4">{row.launches}</td>
+            {rows.length > 0 ? (
+              rows.map((row) => (
+                <tr key={row.company} className="border-t border-white/6 text-slate-200">
+                  <td className="px-6 py-4">{row.company}</td>
+                  <td className="px-6 py-4">{row.pricing}</td>
+                  <td className="px-6 py-4">{row.hiring}</td>
+                  <td className="px-6 py-4">{row.risk}</td>
+                  <td className="px-6 py-4">{row.launches}</td>
+                </tr>
+              ))
+            ) : (
+              <tr className="border-t border-white/6 text-slate-400">
+                <td colSpan={5} className="px-6 py-6 text-center">
+                  No tracked competitors yet. Search a company to populate comparison metrics.
+                </td>
               </tr>
-            ))}
+            )}
           </tbody>
         </table>
       </div>

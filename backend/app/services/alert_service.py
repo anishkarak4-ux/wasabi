@@ -8,12 +8,6 @@ class AlertService:
         return list(store.alerts)
 
     def mark_as_read(self, alert_id: str) -> AlertReadResponse:
-        updated = False
-        for alert in store.alerts:
-            if alert.id == alert_id:
-                alert.read = True
-                updated = True
-                break
-
+        updated = store.mark_alert_read(alert_id)
         message = "Alert marked as read." if updated else "Alert not found."
         return AlertReadResponse(id=alert_id, read=updated, message=message)

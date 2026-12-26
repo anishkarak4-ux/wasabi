@@ -1,52 +1,36 @@
-import type { AlertItem } from "@/types";
+import {
+  type BackendAlert,
+  type BackendMonitoringTask,
+  type BackendReportListItem,
+  type BackendReportResponse,
+  type BackendSearchResponse,
+  toAlertItems,
+  toMonitoringEvents,
+  toMonitoringStatus,
+  toReportDetail,
+  toReportItems,
+} from "@/lib/mappers";
+
+export {
+  toAlertItems,
+  toMonitoringEvents,
+  toMonitoringStatus,
+  toReportDetail,
+  toReportItems,
+  type BackendAlert,
+  type BackendMonitoringTask,
+  type BackendSearchResponse,
+};
 
 const BACKEND_BASE_URL = process.env.NEXT_PUBLIC_BACKEND_URL ?? "http://127.0.0.1:8000";
 const CLIENT_FETCH_TIMEOUT_MS = 20000;
 
-interface BackendAlert {
-  id: string;
-  company: string;
-  severity: "low" | "medium" | "high" | "critical";
-  signal_type: string;
-  summary: string;
-  timestamp: string;
-  read: boolean;
-  source_urls: string[];
-}
-
-interface BackendSignal {
-  type: string;
-  severity: "low" | "medium" | "high" | "critical";
-  message: string;
-  confidence?: number | null;
-  evidence: string[];
-}
-
-interface BackendSearchResult {
-  id: string;
-  title: string;
-  url: string;
-  source: string;
-  snippet?: string | null;
-  rank?: number | null;
-  domain?: string | null;
-  published_at?: string | null;
-}
-
-export interface BackendSearchResponse {
-  company: string;
-  query: string;
-  summary: string;
-  signals: BackendSignal[];
-  alerts: BackendAlert[];
-  results: BackendSearchResult[];
-  generated_at: string;
-}
-
 async function fetchBackend<T>(path: string, init?: RequestInit): Promise<T> {
   const controller = new AbortController();
+  let timedOut = false;
   const abortExternal = () => controller.abort(init?.signal?.reason);
   const timeoutId = setTimeout(() => {
+    timedOut = true;
     controller.abort(new Error(`Backend request timed out after ${CLIENT_FETCH_TIMEOUT_MS}ms.`));
   }, CLIENT_FETCH_TIMEOUT_MS);
 
@@ -76,7 +60,7 @@ async function fetchBackend<T>(path: string, init?: RequestInit): Promise<T> {
 
     return response.json() as Promise<T>;
   } catch (error) {
-    if (controller.signal.aborted) {
+    if (timedOut) {
       throw new Error(`Backend request timed out for ${path}.`);
     }
     throw error;
@@ -86,14 +70,23 @@ async function fetchBackend<T>(path: string, init?: RequestInit): Promise<T> {
   }
 }
 
-export async function searchIntelligence(query: string, company?: string, init?: RequestInit) {
+export async function checkBackendHealthClient() {
+  return fetchBackend<{ status: string }>("/health");
+}
+
+export async function searchIntelligence(
+  query: string,
+  company?: string,
+  init?: RequestInit,
+  maxResults = 5,
+) {
   return fetchBackend<BackendSearchResponse>("/api/search", {
     ...init,
     method: "POST",
     body: JSON.stringify({
       query,
       company: company || query,
-      max_results: 5,
+      max_results: maxResults,
     }),
   });
 }
@@ -108,50 +101,52 @@ export async function addCompanyToDashboard(search: BackendSearchResponse, init?
   });
 }
 
-export function toAlertItems(alerts: BackendAlert[]): AlertItem[] {
-  return alerts.map((alert) => ({
-    id: alert.id,
-    company: alert.company,
-    companyMark: getCompanyMark(alert.company),
-    severity: alert.severity,
-    timestamp: formatTimestamp(alert.timestamp),
-    title: prettifySignalType(alert.signal_type),
-    summary: alert.summary,
-    source: alert.source_urls[0] ?? "AI Intelligence",
-    category: normalizeAlertCategory(alert.signal_type),
-  }));
+export async function getAlertsClient() {
+  return fetchBackend<BackendAlert[]>("/api/alerts");
 }
 
-function getCompanyMark(company: string) {
-  return company
-    .split(/\s+/)
-    .slice(0, 2)
-    .map((part) => part[0]?.toUpperCase() ?? "")
-    .join("");
+export async function markAlertReadClient(alertId: string) {
+  return fetchBackend<{ id: string; read: boolean; message: string }>(
+    `/api/alerts/${encodeURIComponent(alertId)}/read`,
+    { method: "PATCH" },
+  );
 }
 
-function normalizeAlertCategory(signalType: string): AlertItem["category"] {
-  const value = signalType.toLowerCase();
-  if (value.includes("pricing")) return "pricing";
-  if (value.includes("hiring")) return "hiring";
-  if (value.includes("funding")) return "funding";
-  if (value.includes("sentiment")) return "sentiment";
-  return "launch";
+export async function getMonitoringTasksClient() {
+  return fetchBackend<BackendMonitoringTask[]>("/api/monitoring");
 }
 
-function prettifySignalType(signalType: string) {
-  return signalType
-    .replaceAll("_", " ")
-    .replace(/\b\w/g, (char) => char.toUpperCase());
+export async function createMonitoringTaskClient(input: {
+  company: string;
+  target: string;
+  target_url: string;
+  frequency: string;
+}) {
+  return fetchBackend<BackendMonitoringTask>("/api/monitoring", {
+    method: "POST",
+    body: JSON.stringify(input),
+  });
 }
 
-function formatTimestamp(value: string) {
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return value;
-  return new Intl.DateTimeFormat("en-US", {
-    month: "short",
-    day: "numeric",
-    hour: "numeric",
-    minute: "2-digit",
-  }).format(date);
+export async function getReportsClient() {
+  return fetchBackend<BackendReportListItem[]>("/api/reports");
+}
+
+export async function getReportDetailClient(reportId: string) {
+  return fetchBackend<BackendReportResponse>(`/api/reports/${encodeURIComponent(reportId)}`);
+}
+
+export async function createReportClient(input: {
+  title: string;
+  company?: string;
+  search_query?: string;
+  max_results?: number;
+}) {
+  return fetchBackend<BackendReportResponse>("/api/reports", {
+    method: "POST",
+    body: JSON.stringify({
+      max_results: 5,
+      ...input,
+    }),
+  });
 }

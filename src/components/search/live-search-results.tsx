@@ -10,11 +10,15 @@ import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { addCompanyToDashboard, searchIntelligence, toAlertItems, type BackendSearchResponse } from "@/lib/backend-client";
 import { saveLocalDashboardFocus } from "@/lib/local-dashboard-focus";
+import { getSafeExternalUrl } from "@/lib/utils";
+import { readWorkspaceSettings } from "@/lib/workspace-settings";
+import { useIntelligenceStore } from "@/store/intelligence-store";
 
 export function LiveSearchResults({ query }: { query: string }) {
   const router = useRouter();
+  const refreshFromBackend = useIntelligenceStore((state) => state.refreshFromBackend);
   const [result, setResult] = useState<BackendSearchResponse | null>(null);
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(Boolean(query));
   const [error, setError] = useState<string | null>(null);
   const [addError, setAddError] = useState<string | null>(null);
   const [addingToDashboard, setAddingToDashboard] = useState(false);
@@ -41,9 +45,26 @@ export function LiveSearchResults({ query }: { query: string }) {
       setAddedToDashboard(false);
 
       try {
-        const response = await searchIntelligence(query, query, { signal: controller.signal });
+        const settings = readWorkspaceSettings();
+        const response = await searchIntelligence(
+          query,
+          query,
+          { signal: controller.signal },
+          settings.defaultSearchLimit,
+        );
         if (!cancelled) {
           setResult(response);
+          if (settings.autoPinSearchResults) {
+            try {
+              await addCompanyToDashboard(response);
+              saveLocalDashboardFocus(response);
+              setAddedToDashboard(true);
+            } catch {
+              // Keep search result visible even if auto-pin fails
+            }
+          }
+          void refreshFromBackend();
+          router.refresh();
         }
       } catch (err) {
         if (cancelled || controller.signal.aborted) return;
@@ -62,13 +83,13 @@ export function LiveSearchResults({ query }: { query: string }) {
       cancelled = true;
       controller.abort();
     };
-  }, [query]);
+  }, [query, refreshFromBackend, router]);
 
   if (!query) {
     return (
       <EmptyState
         title="Search the backend"
-        description="Run a company query above to fetch real Bright Data results and a Groq-generated intelligence summary."
+        description="Run a company query above to fetch live intelligence results and an AI-synthesized summary."
       />
     );
   }
@@ -79,7 +100,7 @@ export function LiveSearchResults({ query }: { query: string }) {
         <p className="text-xs uppercase tracking-[0.22em] text-slate-400">Live search result</p>
         <h2 className="mt-2 text-2xl font-semibold">Searching {query}</h2>
         <p className="mt-4 text-sm leading-7 text-slate-300">
-          Fetching Bright Data results and waiting for Groq to synthesize the intelligence summary.
+          Fetching web search results and synthesizing the intelligence summary.
         </p>
       </Card>
     );
@@ -116,6 +137,8 @@ export function LiveSearchResults({ query }: { query: string }) {
       await addCompanyToDashboard(result);
       saveLocalDashboardFocus(result);
       setAddedToDashboard(true);
+      void refreshFromBackend();
+      router.refresh();
     } catch (err) {
       const message = err instanceof Error ? err.message : "Could not add company to dashboard.";
       if (message.includes("/api/dashboard/focus: 404")) {
@@ -210,20 +233,4 @@ export function LiveSearchResults({ query }: { query: string }) {
       </div>
     </Card>
   );
-}
-
-function getSafeExternalUrl(url: string | null | undefined) {
-  if (!url || url === "AI Intelligence") {
-    return null;
-  }
-
-  try {
-    const parsed = new URL(url);
-    if (parsed.protocol === "http:" || parsed.protocol === "https:") {
-      return parsed.toString();
-    }
-    return null;
-  } catch {
-    return null;
-  }
 }

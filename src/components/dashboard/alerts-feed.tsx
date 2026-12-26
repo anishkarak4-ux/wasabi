@@ -9,10 +9,21 @@ import { useIntelligenceStore } from "@/store/intelligence-store";
 import { useUIStore } from "@/store/ui-store";
 import type { AlertItem } from "@/types";
 
-export function AlertsFeed({ items }: { items?: AlertItem[] }) {
-  const { alerts: storeAlerts } = useIntelligenceStore();
+export function AlertsFeed({
+  items,
+  selectedAlertId,
+  onSelectAlert,
+  onMarkRead,
+}: {
+  items?: AlertItem[];
+  selectedAlertId?: string | null;
+  onSelectAlert?: (alert: AlertItem) => void;
+  onMarkRead?: (alertId: string) => void;
+}) {
+  const { alerts: storeAlerts, markAlertRead } = useIntelligenceStore();
   const { selectedAlertFilter } = useUIStore();
   const alerts = items ?? storeAlerts;
+  const handleMarkRead = onMarkRead ?? markAlertRead;
 
   const filtered = useMemo(() => {
     if (selectedAlertFilter === "all") return alerts;
@@ -34,7 +45,16 @@ export function AlertsFeed({ items }: { items?: AlertItem[] }) {
 
       <div className="mt-6 space-y-3">
         {filtered.length > 0 ? (
-          filtered.map((alert, index) => <AlertCard key={alert.id} alert={alert} index={index} />)
+          filtered.map((alert, index) => (
+            <AlertCard
+              key={alert.id}
+              alert={alert}
+              index={index}
+              selected={selectedAlertId === alert.id}
+              onSelect={onSelectAlert}
+              onMarkRead={handleMarkRead}
+            />
+          ))
         ) : (
           <div className="rounded-2xl border border-dashed border-white/10 bg-white/[0.02] p-5">
             <p className="text-sm leading-6 text-slate-400">No alerts match the current filter.</p>

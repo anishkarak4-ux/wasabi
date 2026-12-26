@@ -2,6 +2,13 @@
 
 import { create } from "zustand";
 
+import {
+  getAlertsClient,
+  getMonitoringTasksClient,
+  markAlertReadClient,
+  toAlertItems,
+  toMonitoringEvents,
+} from "@/lib/backend-client";
 import type { AlertItem, MonitoringEvent } from "@/types";
 
 interface IntelligenceState {
@@ -9,10 +16,13 @@ interface IntelligenceState {
   alerts: AlertItem[];
   monitoringFeed: MonitoringEvent[];
   hydrate: (payload: { alerts: AlertItem[]; monitoringFeed: MonitoringEvent[] }) => void;
-  dismissNotification: () => void;
+  dismissNotification: () => Promise<void>;
+  markAlertRead: (alertId: string) => Promise<void>;
+  addMonitoringEvent: (event: MonitoringEvent) => void;
+  refreshFromBackend: () => Promise<void>;
 }
 
-export const useIntelligenceStore = create<IntelligenceState>((set) => ({
+export const useIntelligenceStore = create<IntelligenceState>((set, get) => ({
   notifications: 0,
   alerts: [],
   monitoringFeed: [],
@@ -20,11 +30,47 @@ export const useIntelligenceStore = create<IntelligenceState>((set) => ({
     set({
       alerts,
       monitoringFeed,
-      notifications: alerts.length,
+      notifications: alerts.filter((alert) => !alert.read).length,
     }),
-  dismissNotification: () =>
+  dismissNotification: async () => {
+    const target = get().alerts.find((alert) => !alert.read) ?? get().alerts[0];
+    if (!target) return;
+
+    await get().markAlertRead(target.id);
+  },
+  markAlertRead: async (alertId: string) => {
+    set((state) => {
+      const updated = state.alerts.map((alert) =>
+        alert.id === alertId ? { ...alert, read: true } : alert,
+      );
+      return {
+        alerts: updated,
+        notifications: updated.filter((alert) => !alert.read).length,
+      };
+    });
+
+    try {
+      await markAlertReadClient(alertId);
+    } catch {
+      // Keep optimistic client state if alert is local-only or backend is temporarily unreachable
+    }
+  },
+  addMonitoringEvent: (event) =>
     set((state) => ({
-      notifications: Math.max(0, state.notifications - 1),
-      alerts: state.alerts.slice(1),
+      monitoringFeed: [event, ...state.monitoringFeed],
     })),
+  refreshFromBackend: async () => {
+    try {
+      const [rawAlerts, rawTasks] = await Promise.all([
+        getAlertsClient(),
+        getMonitoringTasksClient(),
+      ]);
+      get().hydrate({
+        alerts: toAlertItems(rawAlerts),
+        monitoringFeed: toMonitoringEvents(rawTasks),
+      });
+    } catch {
+      // Preserve existing state if backend refresh fails
+    }
+  },
 }));

@@ -9,6 +9,7 @@ import { TrendCharts } from "@/components/dashboard/trend-chart";
 import { Card } from "@/components/ui/card";
 import { readLocalDashboardFocus, type LocalDashboardFocusState } from "@/lib/local-dashboard-focus";
 import { buildTrendChartsData } from "@/lib/trend-data";
+import { getSafeExternalUrl } from "@/lib/utils";
 import type { AlertItem, DashboardFocusCompany } from "@/types";
 
 export function DashboardBriefContent({
@@ -22,6 +23,7 @@ export function DashboardBriefContent({
 
   useEffect(() => {
     if (initialCompany) {
+      setLocalFocus(null);
       return;
     }
 
@@ -44,8 +46,7 @@ export function DashboardBriefContent({
       {usingLocalFallback ? (
         <Card className="border-amber-400/20 bg-amber-500/[0.06] p-4">
           <p className="text-sm leading-6 text-amber-100">
-            This company was pinned locally because the deployed backend is missing the newer dashboard focus route.
-            Redeploy the backend to make this persist across browsers and devices.
+            Showing locally cached briefing because the server does not currently have a pinned company in memory.
           </p>
         </Card>
       ) : null}
@@ -67,14 +68,9 @@ export function DashboardBriefContent({
 
               <div className="mt-6 space-y-4">
                 {focusedCompany.evidence.length ? (
-                  focusedCompany.evidence.map((item) => (
-                    <a
-                      key={item.url}
-                      href={item.url}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="block rounded-2xl border border-white/8 bg-white/[0.02] p-4 transition hover:border-white/15"
-                    >
+                  focusedCompany.evidence.map((item, index) => {
+                    const href = getSafeExternalUrl(item.url);
+                    const inner = (
                       <div className="flex items-start justify-between gap-4">
                         <div>
                           <p className="text-sm font-semibold text-white">{item.title}</p>
@@ -86,8 +82,27 @@ export function DashboardBriefContent({
                           {item.domain || "Source"}
                         </span>
                       </div>
-                    </a>
-                  ))
+                    );
+
+                    return href ? (
+                      <a
+                        key={`${item.url}-${index}`}
+                        href={href}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="block rounded-2xl border border-white/8 bg-white/[0.02] p-4 transition hover:border-white/15"
+                      >
+                        {inner}
+                      </a>
+                    ) : (
+                      <div
+                        key={`${item.title}-${index}`}
+                        className="block rounded-2xl border border-white/8 bg-white/[0.02] p-4"
+                      >
+                        {inner}
+                      </div>
+                    );
+                  })
                 ) : (
                   <div className="rounded-2xl border border-dashed border-white/10 bg-white/[0.02] p-4">
                     <p className="text-sm leading-6 text-slate-400">No source evidence is pinned yet. Search a company first.</p>

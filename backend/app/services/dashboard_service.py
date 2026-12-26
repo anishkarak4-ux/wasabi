@@ -1,4 +1,4 @@
-from app.models import AlertResponse, DashboardActivity, DashboardResponse, DashboardStat
+from app.models import AlertResponse, DashboardActivity, DashboardResponse
 from app.services.alert_service import AlertService
 from app.services.competitor_service import CompetitorService
 from app.services.monitoring_service import MonitoringService
@@ -23,9 +23,8 @@ class DashboardService:
         monitoring_tasks = self.monitoring_service.list_tasks()
         competitors = list(store.competitors.values()) or self.competitor_service.list_competitors()
         alerts = store.alerts or self.alert_service.list_alerts(refresh=False)
-        reports = self.report_service.list_reports()
 
-        recent_activity = store.activities or [
+        recent_activity = list(store.activities[:10]) or [
             DashboardActivity(
                 id=task.id,
                 message=f"{task.target} monitoring is {task.status} for {task.company}.",
@@ -34,15 +33,8 @@ class DashboardService:
             for task in monitoring_tasks[:5]
         ]
 
-        stats = store.get_stats() if store.competitors else DashboardStat(
-            monitored_companies=len({task.company for task in monitoring_tasks}),
-            active_alerts=len([alert for alert in alerts if not alert.read]),
-            signals_detected=sum(len(report.signals) for report in reports) or len(alerts),
-            reports_generated=len(reports),
-        )
-
         return DashboardResponse(
-            stats=stats,
+            stats=store.get_stats(),
             recent_signals=self._recent_signals(alerts, competitors),
             recent_activity=recent_activity,
             focus_company=store.get_focus_company(),

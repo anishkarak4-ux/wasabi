@@ -9,33 +9,45 @@ import {
 } from "lucide-react";
 
 import type {
-  AlertItem,
   CompetitorCardItem,
-  DashboardFocusCompany,
   ComparisonRow,
+  DashboardFocusCompany,
   MetricCardViewModel,
-  MonitoringEvent,
-  MonitoringStatusItem,
-  ReportItem,
   SearchSuggestion,
-  SignalHighlight,
   TimelineEvent,
   TrendChartsData,
 } from "@/types";
+import {
+  type BackendAlert,
+  type BackendMonitoringTask,
+  type BackendReportListItem,
+  type BackendReportResponse,
+  type BackendSearchResponse,
+  type BackendSearchResult,
+  type BackendSignal,
+  formatTime,
+  formatTimestamp,
+  normalizeAlertCategory,
+  toAlertItems,
+  toMonitoringEvents,
+  toMonitoringStatus,
+  toReportDetail,
+  toReportItems,
+  toSignalHighlight,
+} from "@/lib/mappers";
+
+export {
+  toAlertItems,
+  toMonitoringEvents,
+  toMonitoringStatus,
+  toReportDetail,
+  toReportItems,
+  toSignalHighlight,
+  type BackendSearchResponse,
+};
 
 const BACKEND_BASE_URL = process.env.NEXT_PUBLIC_BACKEND_URL ?? "http://127.0.0.1:8000";
 const SERVER_FETCH_TIMEOUT_MS = 4000;
-
-interface BackendAlert {
-  id: string;
-  company: string;
-  severity: "low" | "medium" | "high" | "critical";
-  signal_type: string;
-  summary: string;
-  timestamp: string;
-  read: boolean;
-  source_urls: string[];
-}
 
 interface BackendDashboardStats {
   monitored_companies: number;
@@ -67,53 +79,6 @@ interface BackendCompetitor {
   last_checked_at: string | null;
 }
 
-interface BackendMonitoringTask {
-  id: string;
-  company: string;
-  target: string;
-  target_url: string;
-  frequency: string;
-  status: string;
-  last_run_at: string | null;
-}
-
-interface BackendSignal {
-  type: string;
-  severity: "low" | "medium" | "high" | "critical";
-  message: string;
-  confidence?: number | null;
-  evidence: string[];
-}
-
-interface BackendSearchResult {
-  id: string;
-  title: string;
-  url: string;
-  source: string;
-  snippet?: string | null;
-  rank?: number | null;
-  domain?: string | null;
-  published_at?: string | null;
-}
-
-export interface BackendSearchResponse {
-  company: string;
-  query: string;
-  summary: string;
-  signals: BackendSignal[];
-  alerts: BackendAlert[];
-  results: BackendSearchResult[];
-  generated_at: string;
-}
-
-interface BackendReportListItem {
-  id: string;
-  title: string;
-  summary: string;
-  signals_count: number;
-  created_at: string;
-}
-
 interface BackendFocusedCompany {
   id: string;
   name: string;
@@ -132,8 +97,10 @@ interface BackendFocusedCompany {
 
 async function fetchBackend<T>(path: string, init?: RequestInit): Promise<T> {
   const controller = new AbortController();
+  let timedOut = false;
   const abortExternal = () => controller.abort(init?.signal?.reason);
   const timeoutId = setTimeout(() => {
+    timedOut = true;
     controller.abort(new Error(`Backend request timed out after ${SERVER_FETCH_TIMEOUT_MS}ms.`));
   }, SERVER_FETCH_TIMEOUT_MS);
 
@@ -163,7 +130,7 @@ async function fetchBackend<T>(path: string, init?: RequestInit): Promise<T> {
 
     return response.json() as Promise<T>;
   } catch (error) {
-    if (controller.signal.aborted) {
+    if (timedOut) {
       throw new Error(`Backend request timed out for ${path}.`);
     }
     throw error;
@@ -193,6 +160,10 @@ export async function getReports() {
   return fetchBackend<BackendReportListItem[]>("/api/reports");
 }
 
+export async function getReportDetail(reportId: string) {
+  return fetchBackend<BackendReportResponse>(`/api/reports/${encodeURIComponent(reportId)}`);
+}
+
 export async function searchIntelligence(query: string, company?: string, init?: RequestInit) {
   return fetchBackend<BackendSearchResponse>("/api/search", {
     ...init,
@@ -207,20 +178,6 @@ export async function searchIntelligence(query: string, company?: string, init?:
 
 export function getSettledValue<T>(result: PromiseSettledResult<T>, fallback: T): T {
   return result.status === "fulfilled" ? result.value : fallback;
-}
-
-export function toAlertItems(alerts: BackendAlert[]): AlertItem[] {
-  return alerts.map((alert) => ({
-    id: alert.id,
-    company: alert.company,
-    companyMark: getCompanyMark(alert.company),
-    severity: alert.severity,
-    timestamp: formatTimestamp(alert.timestamp),
-    title: prettifySignalType(alert.signal_type),
-    summary: alert.summary,
-    source: alert.source_urls[0] ?? "AI Intelligence",
-    category: normalizeAlertCategory(alert.signal_type),
-  }));
 }
 
 export function toMetricCards(stats: BackendDashboardStats): MetricCardViewModel[] {
@@ -281,52 +238,11 @@ export function toCompetitorCards(competitors: BackendCompetitor[]): CompetitorC
   }));
 }
 
-export function toMonitoringEvents(tasks: BackendMonitoringTask[]): MonitoringEvent[] {
-  return tasks.map((task) => ({
-    id: task.id,
-    status: task.status === "active" ? "running" : task.status === "paused" ? "queued" : "completed",
-    title: `Monitoring ${task.company}`,
-    detail: `${task.target} checked on a ${task.frequency.replaceAll("_", " ")} cadence.`,
-    time: task.last_run_at ? formatTime(task.last_run_at) : "Pending",
-  }));
-}
-
-export function toMonitoringStatus(tasks: BackendMonitoringTask[], alerts: BackendAlert[]): MonitoringStatusItem[] {
-  const activeTasks = tasks.filter((task) => task.status === "active");
-  const activeCompanies = new Set(activeTasks.map((task) => task.company)).size;
-  const highSeverityAlerts = alerts.filter((alert) => alert.severity === "high" || alert.severity === "critical").length;
-
-  return [
-    { label: "Active jobs", value: activeTasks.length.toString() },
-    { label: "Companies monitored", value: activeCompanies.toString() },
-    { label: "High-priority alerts", value: highSeverityAlerts.toString() },
-  ];
-}
-
-export function toSignalHighlight(search: BackendSearchResponse | null, alerts: BackendAlert[]): SignalHighlight {
-  if (search?.signals[0]) {
-    return {
-      title: prettifySignalType(search.signals[0].type),
-      description: search.signals[0].message,
-    };
-  }
-
-  if (alerts[0]) {
-    return {
-      title: prettifySignalType(alerts[0].signal_type),
-      description: alerts[0].summary,
-    };
-  }
-
-  return {
-    title: "Waiting for fresh intelligence",
-    description: "Run a company search to generate a new high-confidence signal.",
-  };
-}
-
 export function toComparisonRows(competitors: BackendCompetitor[], alerts: BackendAlert[]): ComparisonRow[] {
   return competitors.map((competitor) => {
-    const companyAlerts = alerts.filter((alert) => alert.company === competitor.name);
+    const companyAlerts = alerts.filter(
+      (alert) => alert.company.toLowerCase() === competitor.name.toLowerCase(),
+    );
     const pricingAlerts = companyAlerts.filter((alert) => alert.signal_type.includes("pricing")).length;
     const hiringAlerts = companyAlerts.filter((alert) => alert.signal_type.includes("hiring")).length;
 
@@ -344,17 +260,6 @@ export function toHiringSignals(alerts: BackendAlert[]): string[] {
   return alerts
     .filter((alert) => alert.signal_type.includes("hiring"))
     .map((alert) => `${alert.company}: ${alert.summary}`);
-}
-
-export function toReportItems(reports: BackendReportListItem[]): ReportItem[] {
-  return reports.map((report) => ({
-    id: report.id,
-    title: report.title,
-    category: report.signals_count > 0 ? "Market intelligence" : "Generated brief",
-    updatedAt: formatTimestamp(report.created_at),
-    excerpt: report.summary,
-    status: report.signals_count > 0 ? "Ready" : "Draft",
-  }));
 }
 
 export function toSearchSuggestions(competitors: BackendCompetitor[]): SearchSuggestion[] {
@@ -379,11 +284,16 @@ export function toIntelligencePanel(reports: BackendReportListItem[], dashboard:
   const summaries = dashboard.recent_signals.slice(0, 2).map((alert) => alert.summary);
   return {
     title: "Autonomous briefing",
-    paragraphs: summaries.length > 0 ? summaries : ["No report has been generated yet. Run a search to create the first intelligence brief."],
+    paragraphs:
+      summaries.length > 0
+        ? summaries
+        : ["No report has been generated yet. Run a search to create the first intelligence brief."],
   };
 }
 
-export function toFocusedCompany(focusCompany: BackendFocusedCompany | null | undefined): DashboardFocusCompany | null {
+export function toFocusedCompany(
+  focusCompany: BackendFocusedCompany | null | undefined,
+): DashboardFocusCompany | null {
   if (!focusCompany) {
     return null;
   }
@@ -411,7 +321,7 @@ export function toFocusedCompany(focusCompany: BackendFocusedCompany | null | un
   };
 }
 
-export function toTrendChartsData(alerts: BackendAlert[], competitors: BackendCompetitor[]): TrendChartsData {
+export function toTrendChartsData(alerts: BackendAlert[], _competitors: BackendCompetitor[]): TrendChartsData {
   const categoryBuckets = [
     { key: "pricing", label: "Pricing" },
     { key: "hiring", label: "Hiring" },
@@ -468,7 +378,10 @@ export function toLandingStats(dashboard: BackendDashboardResponse) {
   ];
 }
 
-export function toShowcaseMetrics(dashboard: BackendDashboardResponse, monitoringTasks: BackendMonitoringTask[]) {
+export function toShowcaseMetrics(
+  dashboard: BackendDashboardResponse,
+  monitoringTasks: BackendMonitoringTask[],
+) {
   return [
     { label: "Autonomous crawlers active", value: monitoringTasks.length.toString() },
     { label: "Intelligence summaries live", value: dashboard.stats.active_alerts.toString() },
@@ -486,49 +399,6 @@ export const statIconMap = {
 export const showcaseIconMap = {
   monitoring: Activity,
 };
-
-function getCompanyMark(company: string) {
-  return company
-    .split(/\s+/)
-    .slice(0, 2)
-    .map((part) => part[0]?.toUpperCase() ?? "")
-    .join("");
-}
-
-function normalizeAlertCategory(signalType: string): AlertItem["category"] {
-  const value = signalType.toLowerCase();
-  if (value.includes("pricing")) return "pricing";
-  if (value.includes("hiring")) return "hiring";
-  if (value.includes("funding")) return "funding";
-  if (value.includes("sentiment")) return "sentiment";
-  return "launch";
-}
-
-function prettifySignalType(signalType: string) {
-  return signalType
-    .replaceAll("_", " ")
-    .replace(/\b\w/g, (char) => char.toUpperCase());
-}
-
-function formatTimestamp(value: string) {
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return value;
-  return new Intl.DateTimeFormat("en-US", {
-    month: "short",
-    day: "numeric",
-    hour: "numeric",
-    minute: "2-digit",
-  }).format(date);
-}
-
-function formatTime(value: string) {
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return value;
-  return new Intl.DateTimeFormat("en-US", {
-    hour: "numeric",
-    minute: "2-digit",
-  }).format(date);
-}
 
 function buildTrendSeries(seed: number) {
   const baseline = Math.max(seed, 1);

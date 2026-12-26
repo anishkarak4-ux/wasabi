@@ -3,9 +3,12 @@
 import { ExternalLink } from "lucide-react";
 
 import { Card } from "@/components/ui/card";
+import { getSafeExternalUrl } from "@/lib/utils";
 import type { DashboardFocusCompany } from "@/types";
 
 export function FocusCompanyPanel({ company }: { company: DashboardFocusCompany }) {
+  const safeWebsite = getSafeExternalUrl(company.website);
+
   return (
     <Card className="border-white/8 p-6">
       <div className="flex flex-col gap-6 lg:flex-row lg:items-start lg:justify-between">
@@ -23,15 +26,17 @@ export function FocusCompanyPanel({ company }: { company: DashboardFocusCompany 
           <p className="max-w-2xl text-sm leading-7 text-slate-300">{company.summary}</p>
         </div>
 
-        <a
-          href={company.website}
-          target="_blank"
-          rel="noreferrer"
-          className="inline-flex items-center gap-2 rounded-full border border-white/10 px-4 py-2 text-sm text-slate-200 transition hover:border-teal-400/40 hover:text-white"
-        >
-          Visit source
-          <ExternalLink className="h-4 w-4" />
-        </a>
+        {safeWebsite ? (
+          <a
+            href={safeWebsite}
+            target="_blank"
+            rel="noreferrer"
+            className="inline-flex items-center gap-2 rounded-full border border-white/10 px-4 py-2 text-sm text-slate-200 transition hover:border-teal-400/40 hover:text-white"
+          >
+            Visit source
+            <ExternalLink className="h-4 w-4" />
+          </a>
+        ) : null}
       </div>
 
       <div className="mt-6 grid gap-3 md:grid-cols-3">
@@ -44,8 +49,8 @@ export function FocusCompanyPanel({ company }: { company: DashboardFocusCompany 
         <div className="mt-6 rounded-2xl border border-white/8 bg-white/[0.02] p-5">
           <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-slate-500">Key findings</p>
           <div className="mt-4 space-y-3">
-            {company.keyFindings.map((finding) => (
-              <div key={finding} className="flex items-start gap-3">
+            {company.keyFindings.map((finding, index) => (
+              <div key={`${finding}-${index}`} className="flex items-start gap-3">
                 <span className="mt-2 h-1.5 w-1.5 rounded-full bg-teal-400" />
                 <p className="text-sm leading-6 text-slate-300">{finding}</p>
               </div>

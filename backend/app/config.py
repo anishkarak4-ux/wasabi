@@ -35,6 +35,11 @@ class Settings:
     def is_production(self) -> bool:
         return self.app_env.lower() == "production"
 
+    @property
+    def cors_origins(self) -> list[str]:
+        origins = [origin.strip() for origin in self.frontend_origin.split(",") if origin.strip()]
+        return origins or ["http://localhost:3000"]
+
 
 @lru_cache
 def get_settings() -> Settings:

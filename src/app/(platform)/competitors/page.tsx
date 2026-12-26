@@ -1,3 +1,4 @@
+import { EmptyState } from "@/components/common/empty-state";
 import { CompetitorCard } from "@/components/competitors/competitor-card";
 import { ComparisonTable } from "@/components/competitors/comparison-table";
 import { CompetitorTimeline } from "@/components/competitors/competitor-timeline";
@@ -35,14 +36,23 @@ export default async function CompetitorsPage() {
     recent_activity: [],
   });
 
+  const competitorCards = toCompetitorCards(competitors);
+
   return (
     <div className="space-y-6">
       <SearchBar suggestions={toSearchSuggestions(competitors)} />
-      <div className="grid gap-6 xl:grid-cols-2">
-        {toCompetitorCards(competitors).map((item) => (
-          <CompetitorCard key={item.id} item={item} />
-        ))}
-      </div>
+      {competitorCards.length > 0 ? (
+        <div className="grid gap-6 xl:grid-cols-2">
+          {competitorCards.map((item) => (
+            <CompetitorCard key={item.id} item={item} />
+          ))}
+        </div>
+      ) : (
+        <EmptyState
+          title="No tracked competitors yet"
+          description="Search a company above to create a live competitor profile and compare market signals."
+        />
+      )}
       <div className="grid gap-6 xl:grid-cols-[1.2fr_0.8fr]">
         <ComparisonTable rows={toComparisonRows(competitors, alerts)} />
         <div className="space-y-6">

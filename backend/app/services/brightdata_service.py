@@ -1,3 +1,4 @@
+import re
 import time
 from typing import Any
 from urllib.parse import quote_plus
@@ -39,6 +40,8 @@ class BrightDataService:
         except Exception as e:
             print(f"Bright Data search failed, using mock results: {e}")
             website = self._guess_company_website(company)
+            domain = self._extract_domain(website)
+            generated_at = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
             return [
                 SearchResultItem(
                     id="mock_1",
@@ -46,7 +49,9 @@ class BrightDataService:
                     url=website,
                     source="mock",
                     snippet=f"Latest updates and information about {company}.",
-                    rank=1
+                    rank=1,
+                    domain=domain,
+                    published_at=generated_at,
                 ),
                 SearchResultItem(
                     id="mock_2",
@@ -54,8 +59,10 @@ class BrightDataService:
                     url=f"{website.rstrip('/')}/pricing",
                     source="mock",
                     snippet=f"Check out the latest pricing for {company}.",
-                    rank=2
-                )
+                    rank=2,
+                    domain=domain,
+                    published_at=generated_at,
+                ),
             ]
 
     def search_news(self, company: str, *, max_results: int = 5) -> list[SearchResultItem]:
@@ -76,7 +83,11 @@ class BrightDataService:
 
     def scrape_page(self, url: str) -> ScrapedPage:
         # Try Bright Data first if configured
-        if self.settings.brightdata_api_key and self.settings.brightdata_scraper_url:
+        if (
+            self.settings.brightdata_api_key
+            and self.settings.brightdata_scraper_url
+            and self.settings.brightdata_scraper_zone
+        ):
             try:
                 payload = {
                     "zone": self.settings.brightdata_scraper_zone,
@@ -342,5 +353,5 @@ class BrightDataService:
         if normalized in known_domains:
             return known_domains[normalized]
 
-        slug = normalized.replace(" ", "").replace(".", "")
+        slug = re.sub(r"[^a-z0-9]", "", normalized) or "example"
         return f"https://www.{slug}.com"

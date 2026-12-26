@@ -58,9 +58,15 @@ export default async function LandingPage() {
           <a href="#teams" className="hover:text-foreground">Teams</a>
         </div>
         <Link href="/dashboard">
-          <Button variant="secondary" size="sm">Log In</Button>
+          <Button variant="secondary" size="sm">Open Workspace</Button>
         </Link>
       </nav>
+
+      {backendDegraded ? (
+        <div className="mx-auto max-w-7xl px-6">
+          <DataStatusBanner message="Backend API is currently unreachable; live portfolio metrics will appear once the server is running." />
+        </div>
+      ) : null}
 
       {/* Hero Section */}
       <section className="relative mx-auto max-w-7xl px-6 py-24 md:py-32">
@@ -73,14 +79,19 @@ export default async function LandingPage() {
             <span className="text-teal-500">for the live market.</span>
           </h1>
           <p className="mt-8 text-lg text-muted leading-relaxed max-w-2xl">
-            Monitor pricing, hiring, and strategic market signals in real time. 
+            Monitor pricing, hiring, and strategic market signals in real time.
             Designed for investors and leadership teams who require a high-signal edge.
           </p>
           <div className="mt-10 flex flex-wrap gap-4">
             <Link href="/dashboard">
-              <Button size="lg" className="cta-shadow">Open Dashboard</Button>
+              <Button size="lg" className="cta-shadow">
+                Open Dashboard
+                <ArrowRight className="ml-2 h-4 w-4" />
+              </Button>
             </Link>
-            <Button variant="secondary" size="lg">Request Access</Button>
+            <Link href="/search">
+              <Button variant="secondary" size="lg">Run Live Search</Button>
+            </Link>
           </div>
         </div>
 
@@ -107,10 +118,10 @@ export default async function LandingPage() {
                 {[
                   { title: "Live Signal Capture", desc: "Real-time indexing of pricing, talent, and release notes." },
                   { title: "AI Synthesis", desc: "Fragments are unified into concise executive briefs." },
-                  { title: "Strategic Clarity", desc: "Calm, high-signal views designed for leadership." }
+                  { title: "Strategic Clarity", desc: "Calm, high-signal views designed for leadership." },
                 ].map((feature) => (
                   <div key={feature.title} className="flex gap-4">
-                    <div className="flex h-6 w-6 shrink-0 items-center justify-center rounded bg-teal-900/30 text-teal-500">
+                    <div className="flex h-6 w-6 shrink-0 items-center justify-center rounded bg-teal-900/30 text-teal-400">
                       <Waves className="h-4 w-4" />
                     </div>
                     <div>
@@ -131,7 +142,7 @@ export default async function LandingPage() {
                   <BrainCircuit className="h-5 w-5 text-teal-500" />
                 </div>
                 <div className="mt-6 space-y-4">
-                  {metricCards.slice(0, 3).map(card => (
+                  {metricCards.slice(0, 3).map((card) => (
                     <div key={card.label} className="flex items-center justify-between rounded-lg border border-line bg-panel/50 p-4">
                       <span className="text-sm text-muted">{card.label}</span>
                       <span className="font-bold text-foreground">{card.value}</span>
@@ -144,16 +155,65 @@ export default async function LandingPage() {
         </div>
       </section>
 
+      {/* Intelligence Section */}
+      <section id="intelligence" className="border-t border-line py-24">
+        <div className="mx-auto max-w-7xl px-6">
+          <div className="grid gap-10 lg:grid-cols-2">
+            <Card className="border-line p-8">
+              <div className="flex items-center gap-3 text-teal-400">
+                <Radar className="h-5 w-5" />
+                <span className="text-xs font-bold uppercase tracking-widest">Live Telemetry</span>
+              </div>
+              <h2 className="mt-4 text-2xl font-bold text-foreground">Real-time signal pipeline</h2>
+              <p className="mt-3 text-sm leading-relaxed text-muted">
+                {leadSignal
+                  ? `${leadSignal.company}: ${leadSignal.summary}`
+                  : "Run your first company search to populate live competitive signals and alerts."}
+              </p>
+              <div className="mt-6 grid gap-4 sm:grid-cols-3">
+                {showcaseMetrics.map((metric) => (
+                  <div key={metric.label} className="rounded-xl border border-line bg-panel/60 p-4">
+                    <p className="text-2xl font-bold text-foreground">{metric.value}</p>
+                    <p className="mt-1 text-xs text-muted">{metric.label}</p>
+                  </div>
+                ))}
+              </div>
+            </Card>
+
+            <Card id="teams" className="border-line p-8">
+              <div className="flex items-center gap-3 text-teal-400">
+                <ShieldCheck className="h-5 w-5" />
+                <span className="text-xs font-bold uppercase tracking-widest">For Strategy Teams</span>
+              </div>
+              <h2 className="mt-4 text-2xl font-bold text-foreground">Executive briefs ready to share</h2>
+              <p className="mt-3 text-sm leading-relaxed text-muted">
+                {leadReport
+                  ? `${leadReport.title} — ${leadReport.summary}`
+                  : "Generate structured competitive briefs across pricing, hiring, and product launches in one workspace."}
+              </p>
+              <div className="mt-8 flex flex-wrap gap-3">
+                <Link href="/reports">
+                  <Button variant="secondary" size="sm">View Reports</Button>
+                </Link>
+                <Link href="/monitoring">
+                  <Button variant="secondary" size="sm">Configure Monitoring</Button>
+                </Link>
+              </div>
+            </Card>
+          </div>
+        </div>
+      </section>
+
       <footer className="mx-auto max-w-7xl px-6 py-12">
         <div className="flex flex-col items-center justify-between gap-6 border-t border-line pt-12 md:flex-row">
           <p className="text-sm text-muted">© 2026 Wasabi Intelligence. All rights reserved.</p>
           <div className="flex gap-8 text-sm font-medium text-muted">
-            <a href="#" className="hover:text-foreground">Privacy Policy</a>
-            <a href="#" className="hover:text-foreground">Terms of Service</a>
+            <Link href="/dashboard" className="hover:text-foreground">Dashboard</Link>
+            <Link href="/search" className="hover:text-foreground">Search</Link>
+            <Link href="/reports" className="hover:text-foreground">Reports</Link>
           </div>
         </div>
       </footer>
     </main>
   );
 }
-
