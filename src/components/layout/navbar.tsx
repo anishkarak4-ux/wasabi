@@ -8,7 +8,7 @@ import { NotificationsDropdown } from "@/components/layout/notifications-dropdow
 import { useUIStore } from "@/store/ui-store";
 
 export function Navbar() {
-  const { toggleCommandPalette, toggleMobileSidebar } = useUIStore();
+  const { toggleCommandPalette, toggleMobileSidebar, liveConnected } = useUIStore();
 
   return (
     <div className="sticky top-0 z-20 flex h-16 items-center gap-4 border-b border-line bg-background px-6">
@@ -30,6 +30,13 @@ export function Navbar() {
       </div>
 
       <div className="flex items-center gap-3">
+        <span
+          className="flex items-center gap-2 text-xs text-muted"
+          title={liveConnected ? "Changes appear automatically" : "Trying to reconnect to live updates"}
+        >
+          <span className={`h-2 w-2 rounded-full ${liveConnected ? "bg-emerald-400" : "bg-slate-500"}`} />
+          <span className="hidden sm:inline">{liveConnected ? "Live" : "Offline"}</span>
+        </span>
         <NotificationsDropdown />
         <Avatar initials="JD" className="h-8 w-8 text-xs" />
       </div>

@@ -30,6 +30,7 @@ class Settings:
     request_timeout_seconds: float = 12.0
     max_retries: int = 1
     groq_model: str = DEFAULT_GROQ_MODEL
+    search_cache_ttl_seconds: float = 900.0
 
     @property
     def is_production(self) -> bool:
@@ -59,4 +60,5 @@ def get_settings() -> Settings:
         request_timeout_seconds=float(os.getenv("REQUEST_TIMEOUT_SECONDS", "12")),
         max_retries=int(os.getenv("MAX_RETRIES", "1")),
         groq_model=groq_model,
+        search_cache_ttl_seconds=float(os.getenv("SEARCH_CACHE_TTL_SECONDS", "900")),
     )

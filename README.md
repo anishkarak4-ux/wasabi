@@ -19,6 +19,8 @@ Wasabi is a next-generation intelligence platform that transforms messy web data
 - **AI Intelligence Synthesis:** Converts raw search fragments into executive briefs using Groq (Llama 3).
 - **Executive Dashboard:** A high-level overview of market movements, active alerts, and strategic summaries.
 - **Deep Intelligence Search:** On-demand research that crawls the web and generates structured intelligence signals.
+- **Live Updates:** Open dashboards refresh over a WebSocket when a search, alert, report, or monitoring task changes.
+- **Timed Search Cache:** Repeat searches within 15 minutes are answered from memory instead of calling the providers again.
 - **Fail-Safe Architecture:** Integrated fallback scraping ensuring stability even when premium providers are unavailable.
 
 ---
