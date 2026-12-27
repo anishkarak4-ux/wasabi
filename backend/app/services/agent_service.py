@@ -1,10 +1,15 @@
 from datetime import datetime, timezone
 
+from app.config import get_settings
 from app.exceptions import AppError
 from app.models import AlertResponse, IntelligencePayload, SearchRequest, SearchResponse, SignalItem
 from app.services.brightdata_service import BrightDataService
+from app.services.cache_service import TTLCache
 from app.services.groq_service import GroqService
 from app.services.store_service import store
+
+# Shared by search and reports, so a report can reuse a recent search
+search_cache: TTLCache[SearchResponse] = TTLCache(ttl_seconds=get_settings().search_cache_ttl_seconds)
 
 
 class IntelligenceAgentService:
@@ -18,6 +23,16 @@ class IntelligenceAgentService:
 
     def run_search(self, request: SearchRequest) -> SearchResponse:
         company = (request.company or request.query).strip()
+        cache_key = (
+            self._normalize(company),
+            self._normalize(request.query),
+            request.max_results,
+            request.include_page_content,
+        )
+        cached_response = search_cache.get(cache_key)
+        if cached_response is not None:
+            return cached_response.model_copy(deep=True, update={"cached": True})
+
         results = self.brightdata_service.search_company(
             company=company,
             query=request.query,
@@ -33,10 +48,12 @@ class IntelligenceAgentService:
                     continue
 
         extracted_signals = self.brightdata_service.extract_signals(results)
+        is_complete = all(result.source != "mock" for result in results)
         try:
             intelligence = self.groq_service.analyze_signals(company, results, extracted_signals)
         except AppError as exc:
             print(f"Groq analysis unavailable, using deterministic fallback: {exc}")
+            is_complete = False
             intelligence = self._build_fallback_intelligence(
                 company=company,
                 query=request.query,
@@ -57,7 +74,15 @@ class IntelligenceAgentService:
         # Persistence: Save to store so dashboard reflects the search
         store.add_search_result(response)
 
+        # Placeholder and fallback answers aren't cached, so the next search tries the providers again
+        if is_complete:
+            search_cache.set(cache_key, response.model_copy(deep=True))
+
         return response
+
+    @staticmethod
+    def _normalize(text: str) -> str:
+        return " ".join(text.lower().split())
 
     @staticmethod
     def _build_fallback_intelligence(

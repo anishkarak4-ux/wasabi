@@ -1,5 +1,6 @@
-from app.services.store_service import store
 from app.models import MonitoringTaskRequest, MonitoringTaskResponse
+from app.services.live_updates import hub
+from app.services.store_service import store
 
 
 class MonitoringService:
@@ -18,6 +19,7 @@ class MonitoringService:
         )
         store.monitoring_tasks.insert(0, task)
         store.add_activity(f"Started {task.frequency} monitoring for {task.company} ({task.target}).")
+        hub.publish("monitoring")
         return task
 
     def active_companies(self) -> list[str]:

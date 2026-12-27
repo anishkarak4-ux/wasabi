@@ -1,4 +1,5 @@
 import { IntelligenceHydrator } from "@/components/common/intelligence-hydrator";
+import { LiveUpdates } from "@/components/common/live-updates";
 import { DashboardLayout } from "@/components/layout/dashboard-layout";
 import {
   getAlerts,
@@ -27,6 +28,7 @@ export default async function PlatformLayout({
   return (
     <DashboardLayout suggestions={suggestions}>
       <IntelligenceHydrator alerts={alerts} monitoringFeed={monitoringFeed} />
+      <LiveUpdates />
       {children}
     </DashboardLayout>
   );

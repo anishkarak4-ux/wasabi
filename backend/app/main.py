@@ -5,7 +5,7 @@ from fastapi.responses import JSONResponse
 
 from app.config import get_settings
 from app.exceptions import AppError
-from app.routes import alerts, competitors, dashboard, health, monitoring, reports, search
+from app.routes import alerts, competitors, dashboard, health, monitoring, reports, search, updates
 
 settings = get_settings()
 
@@ -61,3 +61,4 @@ app.include_router(competitors.router)
 app.include_router(monitoring.router)
 app.include_router(search.router)
 app.include_router(reports.router)
+app.include_router(updates.router)

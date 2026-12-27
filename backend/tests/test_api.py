@@ -12,12 +12,14 @@ from fastapi.testclient import TestClient
 from app.exceptions import ExternalAPIError
 from app.main import app
 from app.models import AlertResponse, IntelligencePayload, ReportResponse, SearchResultItem, SignalItem
+from app.services.agent_service import search_cache
 from app.services.store_service import store
 
 
 class BackendApiTests(unittest.TestCase):
     def setUp(self) -> None:
         store.reset()
+        search_cache.clear()
         self.client = TestClient(app)
 
     def test_health_and_initial_dashboard(self) -> None:

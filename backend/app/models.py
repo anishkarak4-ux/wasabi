@@ -52,6 +52,7 @@ class SearchResponse(BaseModel):
     alerts: list[AlertResponse] = Field(default_factory=list)
     results: list[SearchResultItem] = Field(default_factory=list)
     generated_at: str
+    cached: bool = False
 
 
 class MonitoringTaskRequest(BaseModel):

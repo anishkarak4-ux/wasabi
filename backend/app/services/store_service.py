@@ -11,6 +11,7 @@ from app.models import (
     ReportResponse,
     SearchResponse,
 )
+from app.services.live_updates import hub
 
 
 class MemoryStore:
@@ -92,6 +93,7 @@ class MemoryStore:
             f"Deep intelligence scan completed for {company}. Found {signals_count} signals.",
             created_at=now,
         )
+        hub.publish("search")
 
     def add_activity(self, message: str, created_at: str | None = None) -> DashboardActivity:
         self._activity_seq += 1
@@ -115,6 +117,7 @@ class MemoryStore:
             f"Intelligence report '{report.title}' generated{target}.",
             created_at=report.created_at,
         )
+        hub.publish("reports")
 
     def get_report(self, report_id: str) -> ReportResponse | None:
         for report in self.reports:
@@ -135,6 +138,8 @@ class MemoryStore:
                     alert.read = True
                     updated = True
 
+        if updated:
+            hub.publish("alerts")
         return updated
 
     def set_focus_company(self, company: str) -> FocusedCompanyResponse | None:
@@ -143,6 +148,7 @@ class MemoryStore:
             return None
 
         self.focused_company = key
+        hub.publish("focus")
         return self.get_focus_company()
 
     def get_focus_company(self) -> FocusedCompanyResponse | None:

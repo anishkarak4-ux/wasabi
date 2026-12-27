@@ -10,6 +10,8 @@ The backend keeps the existing `routes -> services -> integrations` architecture
 - Real Bright Data integration for SERP search and webpage extraction
 - Typed request and response schemas with Pydantic
 - Centralized JSON error handling for timeouts, rate limits, and invalid upstream payloads
+- Live updates over a WebSocket at `/ws/updates`, so open dashboards reload when data changes
+- Search results cached in memory for 15 minutes by default (placeholder and fallback answers are never cached)
 - In-memory monitoring, alert, and report state as a bridge until PostgreSQL is introduced
 - LangGraph-ready placeholder workflow modules under `app/graph/`
 
@@ -42,6 +44,7 @@ FRONTEND_ORIGIN=http://localhost:3000
 REQUEST_TIMEOUT_SECONDS=12
 MAX_RETRIES=1
 GROQ_MODEL=llama-3.3-70b-versatile
+SEARCH_CACHE_TTL_SECONDS=900
 ```
 
 ## Setup
@@ -77,6 +80,7 @@ http://127.0.0.1:8000/docs
 - `POST /api/search`
 - `GET /api/reports`
 - `POST /api/reports`
+- `WS /ws/updates`
 
 ## Search flow
 
